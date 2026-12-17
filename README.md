@@ -4,7 +4,7 @@ Unity roguelike deckbuilder. Four heroes (Lyra, Glitch, Rook, Theo) dive through
 
 ## Open the project
 1. Install **Unity 6.7 LTS** with Unity Hub.
-2. In Unity Hub: **Add → Add project from disk** and pick this folder. Unity creates `ProjectSettings/` and `Packages/` on first open; commit them.
+2. In Unity Hub: **Add → Add project from disk** and pick this folder. Unity creates `ProjectSettings/` and `Packages/` on first open; commit them. If Hub says the folder is not a project, create a new **Universal 2D** project with Unity 6.7 in this folder instead (keep the existing `Assets/Scripts`).
 3. In Package Manager add: Universal RP (2D Renderer), 2D Animation, Input System, Addressables, Localization, Test Framework, Newtonsoft Json (`com.unity.nuget.newtonsoft-json`).
 
 ## Layout
@@ -13,7 +13,7 @@ Unity roguelike deckbuilder. Four heroes (Lyra, Glitch, Rook, Theo) dive through
 - `Assets/Scripts/Core/Combat` — the action queue every effect goes through.
 - `Assets/Scripts/Core/Run` — seeded random streams.
 - `Assets/Scripts/Editor` — the card sheet importer (Google Sheet → card assets).
-- `Assets/Tests/EditMode` — rules tests that run without a scene.
+- `Assets/Scripts/Tests/EditMode` — rules tests that run without a scene.
 
 ## Cards
 Cards are written in the shared Google Sheet (one tab per hero). In Sheets use **File → Download → CSV** on a hero tab, then in Unity **Tools → Through the Ages → Import Card CSV...**. Cards land in `Assets/Content/Heroes/<Hero>/Cards/<id>.asset`. Re-importing updates them in place; cards removed or renamed in the sheet are listed in the Console so you can delete the old asset.
