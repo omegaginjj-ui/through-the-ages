@@ -4,7 +4,7 @@ using TTA.Effects;
 
 namespace TTA.Cards
 {
-    public enum CardType { Attack, Skill, Power }
+    public enum CardType { Attack, Skill, Power, Gun, Tech }   // Gun and Tech: Rook's mounted hardpoints
     public enum CardTarget { One, All, Random, Self }
     public enum CardRarity { Starter, Common, Uncommon, Rare, Legendary, Ultimate }
 
