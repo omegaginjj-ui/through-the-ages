@@ -72,7 +72,8 @@ namespace TTA.EditorTools
                 card.Text = Get(r, "text");
                 card.EffectsSource = Get(r, "effects");
                 card.Tags = SplitList(Get(r, "tags")).Select(t => t.ToLowerInvariant()).ToList();
-                card.Starter = Get(r, "starter").Equals("yes", StringComparison.OrdinalIgnoreCase);
+                card.StarterCopies = ParseStarter(Get(r, "starter"), id, warnings);
+                card.SoundVerb = Get(r, "sound_verb");
                 card.Status = Get(r, "status");
                 card.Notes = Get(r, "notes");
 
@@ -112,12 +113,25 @@ namespace TTA.EditorTools
         {
             switch (s.ToLowerInvariant().Replace("-", " ").Trim())
             {
+                case "starter": return CardRarity.Starter;
                 case "common": return CardRarity.Common;
                 case "uncommon": return CardRarity.Uncommon;
                 case "rare": return CardRarity.Rare;
-                case "full art rare": return CardRarity.FullArtRare;
+                case "legendary": return CardRarity.Legendary;
+                case "full art rare": return CardRarity.Legendary;   // old name
+                case "ultimate": return CardRarity.Ultimate;
                 default: warnings.Add($"{id}: unknown rarity '{s}', using Common"); return CardRarity.Common;
             }
+        }
+
+        /// <summary>Blank or "no" = 0, "yes" = 1, a number = that many copies.</summary>
+        private static int ParseStarter(string s, string id, List<string> warnings)
+        {
+            if (s.Length == 0 || s.Equals("no", StringComparison.OrdinalIgnoreCase)) return 0;
+            if (s.Equals("yes", StringComparison.OrdinalIgnoreCase)) return 1;
+            if (int.TryParse(s, out var n) && n >= 0) return n;
+            warnings.Add($"{id}: starter '{s}' should be blank, yes or a number");
+            return 0;
         }
 
         private static T ParseEnum<T>(string s, T fallback, string id, List<string> warnings) where T : struct

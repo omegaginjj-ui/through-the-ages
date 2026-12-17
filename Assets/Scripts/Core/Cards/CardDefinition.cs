@@ -6,7 +6,7 @@ namespace TTA.Cards
 {
     public enum CardType { Attack, Skill, Power }
     public enum CardTarget { One, All, Random, Self }
-    public enum CardRarity { Common, Uncommon, Rare, FullArtRare }
+    public enum CardRarity { Starter, Common, Uncommon, Rare, Legendary, Ultimate }
 
     /// <summary>
     /// One card as designed. Written by the Card CSV importer from the shared Google Sheet:
@@ -31,10 +31,15 @@ namespace TTA.Cards
         [TextArea] public string EffectsSource;
         [SerializeReference] public List<EffectStep> Effects = new List<EffectStep>();
         public List<string> Tags = new List<string>();
-        public bool Starter;
+        [Tooltip("Copies in the starting deck (0 = not a starter card)")]
+        public int StarterCopies;
+        [Tooltip("Audio's sound family: Strike, Volley, Wave, Ward, Hex, Channel, Power, Finisher")]
+        public string SoundVerb;
         public string Status;
         [TextArea] public string Notes;
 
+        public bool IsStarter => StarterCopies > 0;
+        public bool IsFullArt => Rarity == CardRarity.Legendary;
         public bool Exhaust => Keywords.Contains("Exhaust");
         public bool HasTag(string tag) => Tags.Contains(tag.ToLowerInvariant());
     }
