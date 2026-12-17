@@ -206,11 +206,15 @@ namespace TTA.Combat
                 {
                     int plating = 45;
                     e.AddStatus("Plating", plating);
+                    // One pool shown as 3 plates of 15 that break at 30, 15 and 0. Never fades; Repair Swarm doesn't restore it.
                     s.Modifiers.Damage.Add((src, dst, amount) =>
                     {
                         if (dst != e || src != s.Player) return amount;
                         int p = e.GetStatus("Plating"), absorbed = Math.Min(p, amount);
-                        if (absorbed > 0) e.AddStatus("Plating", -absorbed);
+                        if (absorbed <= 0) return amount;
+                        e.AddStatus("Plating", -absorbed);
+                        int before = PlatesLeft(p), after = PlatesLeft(p - absorbed);
+                        for (int k = before; k > after; k--) s.Log(new CombatEvent(CombatEventKind.Status, e.Id, e.Id, k - 1, "Plate breaks"));
                         return amount - absorbed;
                     });
                     Summon(s, "Drone"); Summon(s, "Drone");
@@ -228,6 +232,10 @@ namespace TTA.Combat
                     break;
             }
         }
+
+        public const int PlateSize = 15;
+        /// <summary>Dreadnought plates still standing for a plating pool (45 = 3, 31 = 3, 30 = 2).</summary>
+        public static int PlatesLeft(int plating) => (plating + PlateSize - 1) / PlateSize;
 
         /// <summary>First "N%" in the passive text as a fraction, so Balance can retune it on the sheet.</summary>
         static double Percent(string text, int fallback)

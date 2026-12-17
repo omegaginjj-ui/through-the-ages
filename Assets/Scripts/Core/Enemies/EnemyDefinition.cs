@@ -27,6 +27,8 @@ namespace TTA.Enemies
         public Intent Phase2Move;
         public List<Intent> Phase2Adds = new List<Intent>();
         [TextArea] public string HpText, PatternText, IntentsText, Passives, Encounter, Notes;
+        [Tooltip("encounter_ids column: 'a x2; b / late: c' (groups split by ' / ', members by '; ')")]
+        public string EncounterIds;
         public string Status;
         /// <summary>Parse warnings from the last ParseFromText (not saved).</summary>
         [NonSerialized] public List<string> Warnings = new List<string>();

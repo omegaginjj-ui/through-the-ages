@@ -53,6 +53,7 @@ namespace TTA.EditorTools
                 def.IntentsText = Get(r, "intents");
                 def.Passives = Get(r, "passives");
                 def.Encounter = Get(r, "encounter");
+                def.EncounterIds = Get(r, "encounter_ids");
                 def.Status = Get(r, "status");
                 def.Notes = Get(r, "notes");
                 warnings.AddRange(def.ParseFromText().Select(w => $"{id}: {w}"));

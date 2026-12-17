@@ -37,8 +37,22 @@ namespace TTA.Game
         private Vector2 pickScroll;
         private bool UseSheet => EnemyLibrary.Any(d => d != null);
 
+        private List<EncounterBook.Group> sheetGroups;
+        private List<EncounterBook.Group> Groups
+        {
+            get
+            {
+                if (sheetGroups == null)
+                {
+                    sheetGroups = EncounterBook.FromSheet(EnemyLibrary);
+                    if (sheetGroups.Count == 0) sheetGroups = EncounterBook.All;   // imported before encounter_ids existed
+                }
+                return sheetGroups;
+            }
+        }
+
         private IEnumerable<string> EncounterNames => UseSheet
-            ? EncounterBook.All.Select(g => g.Name)
+            ? Groups.Select(g => g.Name)
             : TestEnemies.Encounters.Keys;
 
         private void Start() => NewFight(EncounterNames.First());
@@ -55,7 +69,7 @@ namespace TTA.Game
                 state.Roster.Act = Act;
                 state.Roster.AddToLibrary(EnemyLibrary);
                 state.SetupHero(Hero, Ultimates);
-                foreach (var m in EncounterBook.Spawn(state, EncounterBook.Find(name))) log.Add($"<color=#ff6666>Not imported: {m}</color>");
+                foreach (var m in EncounterBook.Spawn(state, Groups.First(g => g.Name == name))) log.Add($"<color=#ff6666>Not imported: {m}</color>");
                 foreach (var w in state.Roster.Warnings) log.Add($"<color=#ffaa55>{w}</color>");
             }
             else
@@ -236,7 +250,9 @@ namespace TTA.Game
         {
             if (c.Statuses.Count == 0) return "";
             var sb = new StringBuilder();
-            foreach (var kv in c.Statuses) sb.Append(kv.Key).Append(' ').Append(kv.Value).Append("  ");
+            foreach (var kv in c.Statuses)
+                if (kv.Key == "Plating") sb.Append($"Plates {EnemyRoster.PlatesLeft(kv.Value)} ({kv.Value})  ");
+                else sb.Append(kv.Key).Append(' ').Append(kv.Value).Append("  ");
             return sb.ToString();
         }
     }

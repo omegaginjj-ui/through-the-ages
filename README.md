@@ -18,7 +18,7 @@ Unity roguelike deckbuilder. Four heroes (Lyra, Glitch, Rook, Theo) dive through
 ## Cards
 Cards are written in the shared Google Sheet (one tab per hero). In Sheets use **File → Download → CSV** on a hero tab, then in Unity **Tools → Through the Ages → Import Card CSV...**. Cards land in `Assets/Content/Heroes/<Hero>/Cards/<id>.asset`. Re-importing updates them in place; cards removed or renamed in the sheet are listed in the Console so you can delete the old asset.
 
-Enemies use the same menu: download the **Enemies** tab as CSV and import it. The importer spots the `intents` column and writes `Assets/Content/Enemies/<Era>/<id>.asset`. Fights (encounters) are listed in `Core/Enemies/EncounterBook.cs`; enemy passives are hand-coded in `Core/Combat/EnemyRoster.cs`, and the Console warns about any passive that isn't built yet.
+Enemies use the same menu: download the **Enemies** tab as CSV and import it. The importer spots the `intents` column and writes `Assets/Content/Enemies/<Era>/<id>.asset`. Fights come from the `encounter_ids` column (`a x2-3; b / late: c`); enemy passives are hand-coded in `Core/Combat/EnemyRoster.cs`, and the Console warns about any passive that isn't built yet.
 
 The `effects` column is `Step args; Step args`. A prefix with a colon wraps the next step only: `Repeat 3: DealDamageRandom 4 Fire`, `IfStatus Burn: ApplyStatus Burn 2`, `OnTurnStart: AddPip Fire 1`. `ByHighestPip: Fire=... | Water=... | None=...` picks a branch. `A + B` runs two steps as one (inside `Repeat`, a random hit and its status land on the same enemy). Steps the code doesn't know yet are kept and warn in the Console when played. All 243 cards of the four heroes parse.
 

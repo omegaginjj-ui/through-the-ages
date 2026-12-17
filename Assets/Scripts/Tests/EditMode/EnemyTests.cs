@@ -243,6 +243,36 @@ namespace TTA.Tests
         }
 
         [Test]
+        public void EncounterIdsColumnBuildsGroups()
+        {
+            var warnings = new List<string>();
+            var groups = EncounterBook.FromSheet(Sheet, warnings);
+            Assert.IsEmpty(warnings);
+            var coven = groups.Single(g => g.Name == "Hedge Witch x2-3");
+            Assert.AreEqual(("ea.hedge_witch", 2, 3), coven.Members.Single());
+            var late = groups.Single(g => g.LateOnly);
+            Assert.AreEqual("(late) Stormhound Alpha + Stormhound", late.Name);
+            Assert.AreEqual("elite", groups.Single(g => g.Name == "Choir Precentor + Ashen Acolyte").Tier);
+            Assert.AreEqual(8, groups.Count(g => g.Tier == "boss"));
+        }
+
+        [Test]
+        public void DreadnoughtPlatesBreakAt30And15AndRepairSwarmIsPlainGuard()
+        {
+            var s = Fight();
+            var m = s.Roster.Spawn(s, Def("ef.dreadnought_mother"));
+            Assert.AreEqual(3, EnemyRoster.PlatesLeft(m.GetStatus("Plating")));
+            s.StartPlayerTurn();
+            TestKit.Play(s, TestKit.Card("test.hit", 0, "DealDamage 16"), m);
+            Assert.AreEqual(1, s.Events.Count(e => e.Detail == "Plate breaks"));
+            Assert.AreEqual(2, EnemyRoster.PlatesLeft(m.GetStatus("Plating")));
+            ForceNext(s, m, "Repair Swarm: Each Drone gives 5 Guard to the Mother");
+            s.EndPlayerTurn();
+            Assert.AreEqual(10, m.Block, "2 Drones x 5 Guard");
+            Assert.AreEqual(29, m.GetStatus("Plating"), "plating not restored");
+        }
+
+        [Test]
         public void WardenCountersTheThirdCardOfOneType()
         {
             var s = Fight();
@@ -259,7 +289,9 @@ namespace TTA.Tests
         {
             var bolt = TestKit.Card("lyra.ember_bolt", 1, "DealDamage 6 Fire; AddPip Fire 1");
             var ward = TestKit.Card("lyra.tide_ward", 1, "GainGuard 5; AddPip Water 1", CardType.Skill);
-            foreach (var g in EncounterBook.All)
+            var groups = EncounterBook.FromSheet(Sheet);
+            Assert.AreEqual(24, groups.Count);
+            foreach (var g in groups)
             {
                 var s = new CombatState(new Combatant("lyra", 70), new List<Combatant>(),
                     Enumerable.Range(0, 10).Select(i => TestKit.Instance(i < 5 ? bolt : ward)), new RunRandom(seed));

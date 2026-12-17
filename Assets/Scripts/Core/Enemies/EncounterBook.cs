@@ -6,14 +6,16 @@ using TTA.Combat;
 namespace TTA.Enemies
 {
     /// <summary>
-    /// Fights built from the Enemies tab's "encounter" column. That column is prose for now, so the
-    /// groups are typed in here by hand; bosses bring their own helpers (chains, drones, escorts) via passives.
+    /// Fights built from the Enemies tab's encounter_ids column (FromSheet). The hand-typed list below is the
+    /// fallback for an import without that column. Bosses bring their own helpers (chains, drones, escorts).
     /// </summary>
     public static class EncounterBook
     {
         public sealed class Group
         {
             public string Name, Era, Tier;
+            /// <summary>"late:" in the sheet: late floors only.</summary>
+            public bool LateOnly;
             public List<(string Enemy, int Min, int Max)> Members = new List<(string, int, int)>();
         }
 
@@ -52,6 +54,49 @@ namespace TTA.Enemies
             new Group { Name = name, Era = era, Tier = tier, Members = members.ToList() };
 
         public static Group Find(string name) => All.FirstOrDefault(g => g.Name == name);
+
+        /// <summary>
+        /// Reads every row's encounter_ids: "ea.hedge_witch x2-3", "ea.zealot; ea.hedge_witch / ea.zealot x2",
+        /// "late: ea.alpha; ea.stormhound". Duplicate groups listed on several rows appear once.
+        /// Returns an empty list if no row has the column filled.
+        /// </summary>
+        public static List<Group> FromSheet(IEnumerable<EnemyDefinition> defs, List<string> warnings = null)
+        {
+            var list = defs.Where(d => d != null).ToList();
+            var byId = list.GroupBy(d => d.Id).ToDictionary(g => g.Key, g => g.First());
+            var groups = new List<Group>();
+            var seen = new HashSet<string>();
+            int Rank(string tier) => tier == "boss" ? 2 : tier == "elite" ? 1 : 0;
+            foreach (var d in list)
+                foreach (var raw in (d.EncounterIds ?? "").Split(new[] { " / " }, StringSplitOptions.RemoveEmptyEntries))
+                {
+                    var opt = raw.Trim();
+                    bool late = opt.StartsWith("late:", StringComparison.OrdinalIgnoreCase);
+                    if (late) opt = opt.Substring(5).Trim();
+                    var g = new Group { LateOnly = late, Era = d.Era, Tier = "normal" };
+                    var names = new List<string>();
+                    foreach (var m in opt.Split(new[] { "; " }, StringSplitOptions.RemoveEmptyEntries))
+                    {
+                        var parts = m.Trim().Split(' ');
+                        var id = parts[0];
+                        int min = 1, max = 1;
+                        if (parts.Length > 1 && parts[1].StartsWith("x"))
+                        {
+                            var nums = parts[1].Substring(1).Split('-');
+                            int.TryParse(nums[0], out min);
+                            max = nums.Length > 1 && int.TryParse(nums[1], out var hi) ? hi : min;
+                        }
+                        if (!byId.TryGetValue(id, out var md)) { warnings?.Add($"{d.Id}: encounter_ids names unknown enemy '{id}'"); continue; }
+                        g.Members.Add((id, min, max));
+                        if (Rank(md.Tier) > Rank(g.Tier)) g.Tier = md.Tier;
+                        names.Add(max > 1 ? $"{md.DisplayName} x{(max > min ? $"{min}-{max}" : $"{min}")}" : md.DisplayName);
+                    }
+                    if (g.Members.Count == 0) continue;
+                    g.Name = (late ? "(late) " : "") + string.Join(" + ", names);
+                    if (seen.Add(g.Name)) groups.Add(g);
+                }
+            return groups.OrderBy(g => g.Era).ThenBy(g => Rank(g.Tier)).ToList();
+        }
 
         /// <summary>Spawns the group into the fight. Returns names the roster's library is missing.</summary>
         public static List<string> Spawn(CombatState s, Group g)
