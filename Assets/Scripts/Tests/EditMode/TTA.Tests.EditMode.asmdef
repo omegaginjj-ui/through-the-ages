@@ -1,7 +1,7 @@
 {
     "name": "TTA.Tests.EditMode",
     "rootNamespace": "TTA.Tests",
-    "references": ["TTA.Core", "UnityEngine.TestRunner", "UnityEditor.TestRunner"],
+    "references": ["TTA.Core", "TTA.Game", "UnityEngine.TestRunner", "UnityEditor.TestRunner"],
     "includePlatforms": ["Editor"],
     "excludePlatforms": [],
     "allowUnsafeCode": false,

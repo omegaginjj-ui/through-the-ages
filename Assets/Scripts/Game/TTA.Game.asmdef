@@ -1,0 +1,9 @@
+{
+    "name": "TTA.Game",
+    "rootNamespace": "TTA.Game",
+    "references": ["TTA.Core"],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "autoReferenced": true
+}

@@ -36,6 +36,13 @@ Marks (Fire = Burn, Water = Soaked, Earth = Grounded, Lightning = Charged) come 
 
 Cards never upgrade from plays (no mastery). Rarity: starter, common, uncommon, rare, legendary (full art), ultimate (Glitch). The `starter` column takes yes or a copy count (e.g. 4). `sound_verb` is Audio's sound family. Mutations fuse cards at runtime (`CardInstance.Mutate`).
 
+## Play a test fight (greybox)
+1. Import the hero's tab (see Cards above).
+2. **Tools → Through the Ages → Open Lyra Combat Sandbox** (Glitch, Rook and Theo too). It builds `Assets/Scenes/CombatSandbox_<Hero>.unity` with the hero's starter deck.
+3. Press **Play**. Click a card; if it needs a target and there are several enemies, click **Target** under one. **End turn** runs the enemy turn. The top bar switches encounters and seeds.
+
+The screen is a plain debug UI for testing rules; the enemies are placeholders until Game Design's enemy sheet exists.
+
 ## Audio (FMOD)
 FMOD for Unity is a free download from fmod.com (needs a free FMOD account), so it isn't in the repo yet. Download the Unity integration package for FMOD Studio 2.03, import it via **Assets → Import Package → Custom Package**, and point it at Audio's FMOD project. Code only fires events and sets parameters; Audio owns which sounds play.
 

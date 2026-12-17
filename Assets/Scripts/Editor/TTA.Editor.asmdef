@@ -1,7 +1,7 @@
 {
     "name": "TTA.Editor",
     "rootNamespace": "TTA.EditorTools",
-    "references": ["TTA.Core"],
+    "references": ["TTA.Core", "TTA.Game"],
     "includePlatforms": ["Editor"],
     "excludePlatforms": [],
     "allowUnsafeCode": false,
