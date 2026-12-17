@@ -23,7 +23,12 @@ namespace TTA.Effects
     [Serializable] public sealed class DealDamageRandom : EffectStep
     {
         public int Amount; public string Element;
-        public override void Apply(EffectContext c) => Hit(c, c.State.RandomEnemy(), Amount, Element);
+        public override void Apply(EffectContext c)
+        {
+            var pick = c.State.RandomEnemy();
+            if (c.InSequence) c.Target = pick;   // "DealDamageRandom 2 Fire + ApplyStatus Burn 1" hits one enemy
+            Hit(c, pick, Amount, Element);
+        }
     }
 
     [Serializable] public sealed class DealDamageOthers : EffectStep
@@ -216,8 +221,9 @@ namespace TTA.Effects
     [Serializable] public sealed class CostReducePerPip : EffectStep, ICostRule
     {
         public string Element; public int PerPip = 1;
+        [Tooltip("Never reduces below this (sheet: Min N)")] public int Min;
         public override void Apply(EffectContext c) { }
-        public int ModifyCost(CombatState s, int cost) => cost - s.Pips.Count(Element) * PerPip;
+        public int ModifyCost(CombatState s, int cost) => cost <= Min ? cost : Math.Max(Min, cost - s.Pips.Count(Element) * PerPip);
     }
 
     [Serializable] public sealed class CostZeroIfPips : EffectStep, ICostRule
@@ -240,6 +246,19 @@ namespace TTA.Effects
                 Step?.Apply(c);
                 c.State.Queue.ResolveAll(c.State);
             }
+        }
+    }
+
+    /// <summary>"A + B": several steps as one, sharing a target. The card's own target is restored after.</summary>
+    [Serializable] public sealed class Sequence : EffectStep
+    {
+        [SerializeReference] public List<EffectStep> Steps = new List<EffectStep>();
+        public override void Apply(EffectContext c)
+        {
+            var target = c.Target; bool was = c.InSequence;
+            c.InSequence = true;
+            foreach (var step in Steps) { step?.Apply(c); c.State.Queue.ResolveAll(c.State); }
+            c.InSequence = was; c.Target = target;
         }
     }
 
@@ -268,7 +287,7 @@ namespace TTA.Effects
 
         public override void Apply(EffectContext c)
         {
-            var top = c.State.Pips.Highest();
+            var top = c.State.Pips.Highest() ?? "None";   // "None=" branch: no pips held
             Branches.FirstOrDefault(b => b.Element == top)?.Step?.Apply(c);
         }
     }

@@ -18,7 +18,10 @@ Unity roguelike deckbuilder. Four heroes (Lyra, Glitch, Rook, Theo) dive through
 ## Cards
 Cards are written in the shared Google Sheet (one tab per hero). In Sheets use **File → Download → CSV** on a hero tab, then in Unity **Tools → Through the Ages → Import Card CSV...**. Cards land in `Assets/Content/Heroes/<Hero>/Cards/<id>.asset`. Re-importing updates them in place; cards removed or renamed in the sheet are listed in the Console so you can delete the old asset.
 
-The `effects` column is `Step args; Step args`. A prefix with a colon wraps the next step only: `Repeat 3: DealDamageRandom 4 Fire`, `IfStatus Burn: ApplyStatus Burn 2`, `OnTurnStart: AddPip Fire 1`. `ByHighestPip: Fire=... | Water=...` picks a branch. Steps the code doesn't know yet are kept and warn in the Console when played. Not built yet: `RetainGuard`, `SetGuardDecay`, and the reaction steps (`OnReaction`, `DrawPerReaction`, `NextCardAllReactions`).
+The `effects` column is `Step args; Step args`. A prefix with a colon wraps the next step only: `Repeat 3: DealDamageRandom 4 Fire`, `IfStatus Burn: ApplyStatus Burn 2`, `OnTurnStart: AddPip Fire 1`. `ByHighestPip: Fire=... | Water=... | None=...` picks a branch. `A + B` runs two steps as one (inside `Repeat`, a random hit and its status land on the same enemy). Steps the code doesn't know yet are kept and warn in the Console when played. All 60 Lyra cards parse.
+
+## Reactions and enemies
+Elemental hits leave a mark (Fire = Burn, Water = Soaked, Earth = Grounded, Lightning = Charged). Hitting, or marking, an enemy that has a different mark triggers that pair's reaction (Steam, Magma, Thunderfire, Mire, Stormwater, Shatter) and uses the old mark up; Burn is halved instead. Reaction damage never reacts. Enemies act from an `EnemyBrain` move list (attack, block, buff, debuff) shown as their intent; Burn ticks at the end of the enemy turn.
 
 Cards never upgrade from plays (no mastery). Rarity: starter, common, uncommon, rare, legendary (full art), ultimate (Glitch). The `starter` column takes yes or a copy count (e.g. 4). `sound_verb` is Audio's sound family. Mutations fuse cards at runtime (`CardInstance.Mutate`).
 

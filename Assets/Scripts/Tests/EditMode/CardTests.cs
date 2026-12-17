@@ -21,7 +21,7 @@ namespace TTA.Tests
         [Test]
         public void ParserKeepsUnknownSteps()
         {
-            var r = EffectParser.Parse("DealDamage 3 Lightning; OnReaction: RepeatOnNext");
+            var r = EffectParser.Parse("DealDamage 3 Lightning; Overclock 2");
             Assert.IsInstanceOf<UnknownStep>(r.Steps[1]);
             Assert.AreEqual(1, r.Warnings.Count);
         }

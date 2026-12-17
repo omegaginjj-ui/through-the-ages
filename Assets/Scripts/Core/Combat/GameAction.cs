@@ -29,6 +29,8 @@ namespace TTA.Combat
         public readonly string Element;
         /// <summary>Called with the HP actually lost, for "gain Guard equal to damage dealt" style cards.</summary>
         public Action<int> OnResolved;
+        /// <summary>Damage made by a reaction: never reacts again.</summary>
+        public bool IsReaction;
 
         public DamageAction(Combatant source, Combatant target, int amount, string element = null)
         {
@@ -42,6 +44,7 @@ namespace TTA.Combat
             int lost = Target.TakeDamage(amount);
             state.Log(new CombatEvent(CombatEventKind.Damage, Source?.Id, Target.Id, lost, Element));
             OnResolved?.Invoke(lost);
+            if (!IsReaction && Target != state.Player && !Target.IsDead) state.Reactions.OnElementHit(state, Source, Target, Element);
             state.Hooks.RaiseDamageDealt(state, Source, Target, lost);
             if (Target.IsDead) state.Log(new CombatEvent(CombatEventKind.Death, Source?.Id, Target.Id, 0));
         }
@@ -68,6 +71,7 @@ namespace TTA.Combat
         public readonly Combatant Target;
         public readonly string Status;
         public readonly int Stacks;
+        public bool IsReaction;
 
         public StatusAction(Combatant source, Combatant target, string status, int stacks)
         {
@@ -77,6 +81,7 @@ namespace TTA.Combat
         public override void Resolve(CombatState state)
         {
             if (Target == null || Target.IsDead) return;
+            if (!IsReaction && Stacks > 0 && state.Reactions.OnMarkApplied(state, Source, Target, Status)) return;
             Target.AddStatus(Status, Stacks);
             state.Log(new CombatEvent(CombatEventKind.Status, Source?.Id, Target.Id, Stacks, Status));
             state.Hooks.RaiseStatusApplied(state, Source, Target, Status, Stacks);

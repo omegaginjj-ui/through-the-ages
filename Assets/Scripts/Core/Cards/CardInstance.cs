@@ -42,6 +42,7 @@ namespace TTA.Cards
             foreach (var rule in Effects.OfType<ICostRule>()) cost = rule.ModifyCost(state, cost);
             foreach (var kv in state.NextCardDiscount)
                 if (Tags.Contains(kv.Key.ToLowerInvariant())) cost -= kv.Value;
+            foreach (var floor in Effects.OfType<MinCost>()) cost = System.Math.Max(cost, floor.Floor);
             return cost < 0 ? 0 : cost;
         }
 

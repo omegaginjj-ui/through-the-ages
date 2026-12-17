@@ -10,6 +10,7 @@ namespace TTA.Effects
     ///   Steps are separated by ";".
     ///   "Prefix args: Step" wraps the one step after the colon (Repeat 3:, IfStatus Burn:, IfPip Lightning 1:, On...:).
     ///   "ByHighestPip: Fire=Step | Water=Step" picks a branch.
+    ///   "A + B" runs both as one step (inside Repeat, a random hit and its status land on the same enemy).
     /// Unknown names become UnknownStep (kept, warned about) so the sheet can run ahead of the code.
     /// </summary>
     public static class EffectParser
@@ -52,7 +53,13 @@ namespace TTA.Effects
             ["SpendPips"] = a => new SpendPips { Element = a.Str(0) ?? "Any" },
             ["PreventFade"] = a => new PreventFade { Element = a.Str(0) },
             ["PreventFadePermanent"] = a => new PreventFadePermanent { Element = a.Str(0) },
-            ["CostReducePerPip"] = a => new CostReducePerPip { Element = a.Str(0), PerPip = a.Int(1, 1) },
+            ["CostReducePerPip"] = a => new CostReducePerPip { Element = a.Str(0), PerPip = a.Int(1, 1), Min = a.Str(2) == "Min" ? a.Int(3) : 0 },
+            ["DrawPerReaction"] = a => new DrawPerReaction { PerReaction = a.Int(0, 1) },
+            ["NextCardAllReactions"] = a => new NextCardAllReactions(),
+            ["RepeatOnNext"] = a => new RepeatOnNext(),
+            ["RetainGuard"] = a => new RetainGuard { UpTo = a.Int(0) },
+            ["SetGuardDecay"] = a => new SetGuardDecay { Mode = a.Str(0) ?? "Half" },
+            ["MinCost"] = a => new MinCost { Floor = a.Int(0) },
             ["CostZeroIfPips"] = a => new CostZeroIfPips { Element = a.Str(0), AtLeast = a.Int(1, 1) },
         };
 
@@ -67,7 +74,7 @@ namespace TTA.Effects
 
         /// <summary>Names the parser builds, for the sheet's How to use tab and for tests.</summary>
         public static IEnumerable<string> KnownNames =>
-            Factories.Keys.Concat(Triggers.Keys).Concat(new[] { "Repeat", "IfStatus", "IfPip", "ByHighestPip" });
+            Factories.Keys.Concat(Triggers.Keys).Concat(new[] { "Repeat", "IfStatus", "IfPip", "ByHighestPip", "OnReaction" });
 
         public static Result Parse(string text)
         {
@@ -95,10 +102,19 @@ namespace TTA.Effects
                     case "IfStatus": return new IfStatus { Status = head.Str(0), Step = ParseStep(rest, warnings) };
                     case "IfPip": return new IfPip { Element = head.Str(0), AtLeast = head.Int(1, 1), Step = ParseStep(rest, warnings) };
                     case "ByHighestPip": return ParseBranches(rest, warnings);
+                    case "OnReaction": return new OnReaction { Step = ParseStep(rest, warnings) };
                 }
                 if (Triggers.TryGetValue(head.Name, out var kind))
                     return new OnTrigger { When = kind, Status = head.Str(0), Step = ParseStep(rest, warnings) };
                 return Unknown(s, warnings);
+            }
+
+            if (s.Contains(" + "))
+            {
+                var seq = new Sequence();
+                foreach (var part in s.Split(new[] { " + " }, StringSplitOptions.RemoveEmptyEntries))
+                    seq.Steps.Add(ParseStep(part.Trim(), warnings));
+                return seq;
             }
 
             var args = new Args(s);

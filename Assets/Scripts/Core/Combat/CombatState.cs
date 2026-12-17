@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using TTA.Cards;
@@ -20,6 +21,9 @@ namespace TTA.Combat
         public readonly CombatHooks Hooks = new CombatHooks();
         public readonly CombatModifiers Modifiers = new CombatModifiers();
         public readonly PipTray Pips = new PipTray();
+        public readonly ReactionRules Reactions = new ReactionRules();
+        /// <summary>Enemy move lists. An enemy without one does nothing on its turn.</summary>
+        public readonly Dictionary<Combatant, EnemyBrain> Brains = new Dictionary<Combatant, EnemyBrain>();
         public readonly List<CombatEvent> Events = new List<CombatEvent>();
 
         /// <summary>Shuffles only. Kept apart from combat rolls so shuffles replay the same.</summary>
@@ -32,6 +36,10 @@ namespace TTA.Combat
         public int CardsPlayedThisTurn;
         /// <summary>"Your next Fire card costs N less": element tag to discount, used up by the next matching card.</summary>
         public readonly Dictionary<string, int> NextCardDiscount = new Dictionary<string, int>();
+        /// <summary>Bedrock: keep up to this much Guard into the next turn (this turn only).</summary>
+        public int RetainGuardNextTurn;
+        /// <summary>Mountain Heart: Guard halves at turn start instead of expiring (rest of the fight).</summary>
+        public bool GuardDecaysHalf;
 
         public CombatState(Combatant player, IEnumerable<Combatant> enemies, IEnumerable<CardInstance> deck, RunRandom rng)
         {
@@ -40,7 +48,16 @@ namespace TTA.Combat
             ShuffleRng = rng.Stream(RunRandom.Shuffle);
             CombatRng = rng.Stream(RunRandom.Combat);
             Deck = new DeckPiles(deck, ShuffleRng);
+            ReactionRules.Install(Modifiers);
         }
+
+        public void SetBrain(Combatant enemy, EnemyBrain brain)
+        {
+            Brains[enemy] = brain;
+            brain.ChooseNext(CombatRng);
+        }
+
+        public Intent IntentOf(Combatant enemy) => Brains.TryGetValue(enemy, out var b) ? b.Next : null;
 
         public bool IsOver => Player.IsDead || Enemies.All(e => e.IsDead);
         public bool Won => !Player.IsDead && Enemies.All(e => e.IsDead);
@@ -59,7 +76,12 @@ namespace TTA.Combat
         {
             Turn++;
             CardsPlayedThisTurn = 0;
+            int keep = GuardDecaysHalf ? Player.Block / 2 : 0;
+            keep = Math.Max(keep, Math.Min(Player.Block, RetainGuardNextTurn));
             Player.ClearBlock();
+            Player.GainBlock(keep);
+            RetainGuardNextTurn = 0;
+            Player.Statuses.Remove("Thorns_Burn");
             Energy = StartingEnergy;
             Log(new CombatEvent(CombatEventKind.TurnStart, Player.Id, Player.Id, Turn));
             Queue.TickTurnStart();
@@ -75,6 +97,44 @@ namespace TTA.Combat
             Pips.FadeOldest();
             Deck.DiscardHand();
             Log(new CombatEvent(CombatEventKind.TurnEnd, Player.Id, Player.Id, Turn));
+            EnemyTurn();
+        }
+
+        /// <summary>Each living enemy acts on its shown intent, then Burn ticks and timed statuses count down.</summary>
+        public void EnemyTurn()
+        {
+            foreach (var enemy in LivingEnemies.ToList())
+            {
+                if (IsOver) return;
+                enemy.ClearBlock();
+                var intent = IntentOf(enemy);
+                if (intent == null) continue;
+                Log(new CombatEvent(CombatEventKind.Intent, enemy.Id, Player.Id, intent.Amount, intent.ToString()));
+                switch (intent.Kind)
+                {
+                    case IntentKind.Attack:
+                        for (int i = 0; i < Math.Max(1, intent.Times); i++) Enqueue(new EnemyAttackAction(enemy, intent.Amount));
+                        break;
+                    case IntentKind.Block: Enqueue(new BlockAction(enemy, intent.Amount)); break;
+                    case IntentKind.Buff: Enqueue(new StatusAction(enemy, enemy, intent.Status, intent.Amount)); break;
+                    case IntentKind.Debuff: Enqueue(new StatusAction(enemy, Player, intent.Status, intent.Amount)); break;
+                }
+                Queue.ResolveAll(this);
+            }
+
+            foreach (var enemy in LivingEnemies.ToList())
+            {
+                int burn = enemy.GetStatus(ReactionRules.Burn);
+                if (burn > 0)
+                {
+                    Enqueue(new DamageAction(null, enemy, burn) { IsReaction = true });
+                    Queue.ResolveAll(this);
+                    enemy.AddStatus(ReactionRules.Burn, -1);
+                }
+                foreach (var timed in new[] { ReactionRules.Steamed, ReactionRules.Shattered })
+                    if (enemy.GetStatus(timed) > 0) enemy.AddStatus(timed, -1);
+                if (Brains.TryGetValue(enemy, out var brain)) brain.ChooseNext(CombatRng);
+            }
         }
 
         /// <summary>Plays a card from hand. Returns false if it can't be paid for.</summary>
@@ -88,15 +148,21 @@ namespace TTA.Combat
             Log(new CombatEvent(CombatEventKind.CardPlayed, Player.Id, target?.Id, cost, card.Id));
 
             card.UseDiscount(this);
+            Reactions.ThisCard = 0;
+            Reactions.AllReactionsThisCard = Reactions.NextCardAllReactions;
+            Reactions.NextCardAllReactions = false;
 
             // Steps resolve one at a time, so "If the target is Burning" sees the step before it.
             var ctx = new Effects.EffectContext(this, card, Player, target);
-            foreach (var step in card.Effects)
+            ctx.Steps = card.Effects.ToList();
+            for (int i = 0; i < ctx.Steps.Count; i++)
             {
-                step?.Apply(ctx);
+                ctx.StepIndex = i;
+                ctx.Steps[i]?.Apply(ctx);
                 Queue.ResolveAll(this);
                 if (IsOver) break;
             }
+            Reactions.AllReactionsThisCard = false;
             Hooks.RaiseCardPlayed(this, card);
             Queue.ResolveAll(this);
 

@@ -20,6 +20,11 @@ namespace TTA.Effects
         public int LastConsumed;
         /// <summary>HP lost by enemies from this card so far.</summary>
         public int DamageDealt;
+        /// <summary>The card's steps and which one is running (RepeatOnNext replays the ones before it).</summary>
+        public System.Collections.Generic.IReadOnlyList<EffectStep> Steps = new EffectStep[0];
+        public int StepIndex;
+        /// <summary>Inside an "A + B" sequence: a random hit retargets the rest of it.</summary>
+        public bool InSequence;
 
         public EffectContext(CombatState state, CardInstance card, Combatant self, Combatant target)
         {
