@@ -129,6 +129,14 @@ namespace TTA.Combat
         public override string Show(CombatState s, Combatant self) => $"Guard {Amount} per {Helper}";
     }
 
+    /// <summary>Code-only step for boss bookkeeping (the Choir resets Verses when the Crescendo fires). Not shown.</summary>
+    [Serializable] public sealed class EnemyHook : EnemyStep
+    {
+        [NonSerialized] public Action<CombatState, Combatant> Run;
+        public override void Apply(CombatState s, Combatant self) => Run?.Invoke(s, self);
+        public override string Show(CombatState s, Combatant self) => "";
+    }
+
     [Serializable] public sealed class EnemyStripGuard : EnemyStep
     {
         public override void Apply(CombatState s, Combatant self) => s.Player.LoseAllBlock();

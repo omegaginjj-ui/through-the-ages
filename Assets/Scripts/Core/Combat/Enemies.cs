@@ -26,7 +26,7 @@ namespace TTA.Combat
 
         public string Show(CombatState s, Combatant self)
         {
-            if (UsesSteps) return $"{Name}: {string.Join(" + ", Steps.Select(x => x.Show(s, self)))}";
+            if (UsesSteps) return $"{Name}: {string.Join(" + ", Steps.Select(x => x.Show(s, self)).Where(t => !string.IsNullOrEmpty(t)))}";
             return ToString();
         }
 
@@ -53,9 +53,13 @@ namespace TTA.Combat
         private readonly List<Intent> plan = new List<Intent>();
         private Run.SeededRandom own;
         private int index = -1;
-        private Intent overrideNext;
+        /// <summary>One-off moves ahead of the plan, front first (Falter in front of a pending Crescendo).</summary>
+        private readonly List<Intent> overrides = new List<Intent>();
 
-        public Intent Next => overrideNext ?? (plan.Count > 0 ? plan[0] : null);
+        public Intent Next => overrides.Count > 0 ? overrides[0] : plan.Count > 0 ? plan[0] : null;
+
+        /// <summary>True if this move is waiting in the one-off queue.</summary>
+        public bool HasPending(Intent intent) => overrides.Contains(intent);
 
         public EnemyBrain(IEnumerable<Intent> moves, bool loop = true)
         {
@@ -70,8 +74,8 @@ namespace TTA.Combat
             return k < plan.Count ? plan[k] : null;
         }
 
-        /// <summary>Replaces the next move once (phase 2, the Choir's Crescendo).</summary>
-        public void Override(Intent intent) => overrideNext = intent;
+        /// <summary>Puts a one-off move in front of everything else (phase 2, Crescendo, Falter). Moves already queued wait behind it.</summary>
+        public void Override(Intent intent) => overrides.Insert(0, intent);
 
         public void ChooseNext(Run.SeededRandom rng)
         {
@@ -80,7 +84,7 @@ namespace TTA.Combat
                 own = new Run.SeededRandom(rng.NextULong());
                 if (RandomStart && Moves.Count > 0) index = own.Range(0, Moves.Count) - 1;
             }
-            else if (overrideNext != null) overrideNext = null;
+            else if (overrides.Count > 0) overrides.RemoveAt(0);
             else if (plan.Count > 0) plan.RemoveAt(0);
             Peek(0);
         }
@@ -91,7 +95,7 @@ namespace TTA.Combat
             Phase2Done = true;
             Moves.AddRange(Phase2Adds);
             plan.Clear();
-            if (Phase2Move != null) overrideNext = Phase2Move;
+            if (Phase2Move != null) overrides.Insert(0, Phase2Move);
             Peek(0);
         }
 

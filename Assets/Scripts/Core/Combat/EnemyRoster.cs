@@ -266,6 +266,7 @@ namespace TTA.Combat
                 {
                     body = body.Split(';')[0];
                     crescendo = EnemyDefinition.ParseIntent("Crescendo: " + body, Warnings);
+                    crescendo.Steps.Add(new EnemyHook { Run = (st, self) => { Verses = 0; st.Log(new CombatEvent(CombatEventKind.Status, self.Id, self.Id, 0, "Verses reset")); } });
                     continue;
                 }
                 var moves = body.Split('/').Select((m, i) => EnemyDefinition.ParseIntent($"{name} {i + 1}: {m.Trim()}", Warnings)).ToList();
@@ -303,7 +304,9 @@ namespace TTA.Combat
                 if (living.Count == 0) return;
                 Verses += living.Count;                                       // One Voice
                 if (living.Count == 1 && !lastBuffed) { lastBuffed = true; living[0].AddStatus("Strength", 3); }
-                if (Verses >= threshold && crescendo != null) { st.Brains[living[0]].Override(crescendo); Verses = 0; }
+                // Queued, not fired: Verses reset only when it lands (Elowen 22:24 UTC). Falter delays it but can't cancel it.
+                if (Verses >= threshold && crescendo != null && !living.Any(v => st.Brains[v].HasPending(crescendo)))
+                    st.Brains[living[0]].Override(crescendo);
             });
             return voices.FirstOrDefault();
         }

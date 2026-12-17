@@ -226,6 +226,30 @@ namespace TTA.Tests
         }
 
         [Test]
+        public void FalterDelaysAPendingCrescendoInsteadOfCancellingIt()
+        {
+            var s = Fight();
+            s.Roster.Spawn(s, Def("ea.ashen_choir"));
+            var alto = s.Enemies[0]; var tenor = s.Enemies[1];
+            s.Roster.Verses = 9;
+            s.StartPlayerTurn(); s.Player.GainBlock(200);
+            s.EndPlayerTurn();                                   // +3 Verses -> 12: Crescendo queued on the Alto
+            Assert.AreEqual("Crescendo", s.IntentOf(alto).Name);
+            Assert.AreEqual(12, s.Roster.Verses, "no reset until it fires");
+
+            s.StartPlayerTurn(); s.Player.GainBlock(200);
+            TestKit.Play(s, TestKit.Card("test.nuke", 0, "DealDamage 99"), tenor);
+            Assert.AreEqual("Falter", s.IntentOf(alto).Name);
+            s.EndPlayerTurn();
+            Assert.AreEqual("Crescendo", s.IntentOf(alto).Name, "still shown after faltering");
+
+            s.StartPlayerTurn(); s.Player.GainBlock(200);
+            s.EndPlayerTurn();
+            Assert.IsTrue(s.Events.Any(e => e.Detail == "Verses reset"));
+            Assert.AreNotEqual("Crescendo", s.IntentOf(alto).Name);
+        }
+
+        [Test]
         public void PrecentorOnlySummonsWithNoAcolyteAlive()
         {
             var s = Fight();
