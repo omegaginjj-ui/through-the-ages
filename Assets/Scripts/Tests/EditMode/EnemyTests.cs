@@ -209,6 +209,23 @@ namespace TTA.Tests
         }
 
         [Test]
+        public void FalterSkipsTheOtherVoicesNextMoveWithoutAdvancingTheirCycle()
+        {
+            var s = Fight();
+            s.Roster.Spawn(s, Def("ea.ashen_choir"));
+            var alto = s.Enemies[0]; var tenor = s.Enemies[1];
+            var tenorNext = s.IntentOf(tenor);
+            s.StartPlayerTurn();
+            TestKit.Play(s, TestKit.Card("test.nuke", 0, "DealDamage 99"), alto);
+            Assert.AreEqual("Falter", s.IntentOf(tenor).Name);
+            s.Player.GainBlock(100);
+            int hp = s.Player.Hp;
+            s.EndPlayerTurn();
+            Assert.AreEqual(hp, s.Player.Hp, "faltering voices do nothing");
+            Assert.AreSame(tenorNext, s.IntentOf(tenor), "cycle didn't advance");
+        }
+
+        [Test]
         public void PrecentorOnlySummonsWithNoAcolyteAlive()
         {
             var s = Fight();

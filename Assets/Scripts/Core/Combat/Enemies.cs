@@ -31,7 +31,7 @@ namespace TTA.Combat
         }
 
         public override string ToString() =>
-            UsesSteps ? Name :
+            UsesSteps || Kind == IntentKind.Steps ? (Name ?? "Nothing") :
             Kind == IntentKind.Attack ? (Times > 1 ? $"Attack {Amount}x{Times}" : $"Attack {Amount}") : $"{Kind} {Status} {Amount}".Replace("  ", " ");
     }
 

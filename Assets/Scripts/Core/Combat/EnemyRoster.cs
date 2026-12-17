@@ -274,6 +274,17 @@ namespace TTA.Combat
                 s.SetBrain(v, new EnemyBrain(moves));
                 voices.Add(v);
             }
+            // Falter: when a voice falls, each other living voice skips its next move (its cycle doesn't advance).
+            if ((def.Passives ?? "").Contains("Falter"))
+                s.Hooks.EnemyDied += (st, dead) =>
+                {
+                    if (!voices.Contains(dead)) return;
+                    foreach (var v in voices.Where(v => v != dead && !v.IsDead))
+                    {
+                        st.Brains[v].Override(new Intent { Kind = IntentKind.Steps, Name = "Falter" });
+                        st.Log(new CombatEvent(CombatEventKind.Status, v.Id, v.Id, 0, "Falters"));
+                    }
+                };
             // Discord: a big single hit on a voice knocks the Choir back 2 Verses.
             if ((def.Passives ?? "").Contains("Discord"))
             {
