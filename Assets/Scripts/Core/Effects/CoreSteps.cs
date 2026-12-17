@@ -34,9 +34,12 @@ namespace TTA.Effects
     [Serializable] public sealed class DealDamageOthers : EffectStep
     {
         public int Amount; public string Element;
+        [Tooltip("0 = every other enemy")] public int Max;
         public override void Apply(EffectContext c)
         {
-            foreach (var e in c.LivingEnemies.Where(e => e != c.Target).ToList()) Hit(c, e, Amount, Element);
+            var others = c.LivingEnemies.Where(e => e != c.Target).ToList();
+            if (Max > 0) others = others.Take(Max).ToList();
+            foreach (var e in others) Hit(c, e, Amount, Element);
         }
     }
 
@@ -235,13 +238,17 @@ namespace TTA.Effects
 
     // ---------- Control flow ----------
 
+    public enum RepeatExtra { None, PerGun, PerThreeDivinity }
+
     [Serializable] public sealed class Repeat : EffectStep
     {
         public int Times = 2;
+        [Tooltip("Repeat 3+Guns: / Repeat 3+DivinityDiv3:")] public RepeatExtra Extra;
         [SerializeReference] public EffectStep Step;
         public override void Apply(EffectContext c)
         {
-            for (int i = 0; i < Times && !c.State.IsOver; i++)
+            int times = Times + (Extra == RepeatExtra.PerGun ? c.State.Guns.Guns.Count : Extra == RepeatExtra.PerThreeDivinity ? c.State.Divinity.Value / 3 : 0);
+            for (int i = 0; i < times && !c.State.IsOver; i++)
             {
                 Step?.Apply(c);
                 c.State.Queue.ResolveAll(c.State);

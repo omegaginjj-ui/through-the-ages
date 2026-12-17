@@ -18,10 +18,18 @@ Unity roguelike deckbuilder. Four heroes (Lyra, Glitch, Rook, Theo) dive through
 ## Cards
 Cards are written in the shared Google Sheet (one tab per hero). In Sheets use **File → Download → CSV** on a hero tab, then in Unity **Tools → Through the Ages → Import Card CSV...**. Cards land in `Assets/Content/Heroes/<Hero>/Cards/<id>.asset`. Re-importing updates them in place; cards removed or renamed in the sheet are listed in the Console so you can delete the old asset.
 
-The `effects` column is `Step args; Step args`. A prefix with a colon wraps the next step only: `Repeat 3: DealDamageRandom 4 Fire`, `IfStatus Burn: ApplyStatus Burn 2`, `OnTurnStart: AddPip Fire 1`. `ByHighestPip: Fire=... | Water=... | None=...` picks a branch. `A + B` runs two steps as one (inside `Repeat`, a random hit and its status land on the same enemy). Steps the code doesn't know yet are kept and warn in the Console when played. All of Lyra's and Glitch's cards parse.
+The `effects` column is `Step args; Step args`. A prefix with a colon wraps the next step only: `Repeat 3: DealDamageRandom 4 Fire`, `IfStatus Burn: ApplyStatus Burn 2`, `OnTurnStart: AddPip Fire 1`. `ByHighestPip: Fire=... | Water=... | None=...` picks a branch. `A + B` runs two steps as one (inside `Repeat`, a random hit and its status land on the same enemy). Steps the code doesn't know yet are kept and warn in the Console when played. All 243 cards of the four heroes parse.
 
 ## Glitch
 Quickhack queue (`HackQueue`: Instant fires now, Loop N each turn start, Charged next turn start; 3 slots, a full queue fires its oldest), cyberware (`InstallRack`: up to 4, the 5th replaces the oldest; `Install:` gives a card's bonuses and triggers to that piece), the Cyberpsycho meter (`PsychoMeter`: +5 per card, one roll at end of turn at meter - 50 percent, a snap puts the playstyle's ultimate into next turn's hand; enable it and fill `Ultimates` when Glitch is the hero), and Rage (adds to an attack's first hit, then the spent Rage goes).
+
+## Rook
+Power cells (`PowerCells`: +1 per turn, max 5, kept between turns), guns on hardpoints (`Hardpoints`: 2 slots, each gun fires at the end of your turn and uses 1 ammo, then goes to the discard pile; a 3rd replaces the oldest), and tech (`Tech Core|Legs:` wraps every step after it; a new tech replaces the old one in that slot). `Target=MostHP` at the end of a step aims it at the healthiest enemy.
+
+## Theo
+Divinity (`DivinityTrack`: starts at 3, +1 per turn, Ascends at 10 for 2 turns: attacks +3, +3 Guard per Guard gain, first card each turn costs 1 less; then resets), Shades (`ShadeHost`: up to 5, hit a random enemy at the end of your turn), and Trials (checked at the end of your turn).
+
+Call `CombatState.SetupHero("glitch" | "rook" | "theo", ultimates)` before the first turn to switch on the hero's system.
 
 ## Reactions and enemies
 Marks (Fire = Burn, Water = Soaked, Earth = Grounded, Lightning = Charged) come only from cards that apply them; a plain elemental hit leaves none. Hitting, or marking, an enemy that has a different mark triggers that pair's reaction (Steam, Magma, Thunderfire, Mire, Stormwater, Shatter) and uses the old mark up; Burn is halved instead. Reaction damage never reacts. Enemies act from an `EnemyBrain` move list (attack, block, buff, debuff) shown as their intent; Burn ticks at the end of the player's turn, before enemies act.

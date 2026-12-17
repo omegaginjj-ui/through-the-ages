@@ -1,6 +1,6 @@
 namespace TTA.Combat
 {
-    public enum CombatEventKind { CardPlayed, Damage, Block, Status, Draw, Energy, Heal, Death, Reaction, Intent, Hack, Snap, HpLoss, TurnStart, TurnEnd }
+    public enum CombatEventKind { CardPlayed, Damage, Block, Status, Draw, Energy, Heal, Death, Reaction, Intent, Hack, Snap, HpLoss, Mount, GunFire, Shade, Ascend, Trial, TurnStart, TurnEnd }
 
     /// <summary>
     /// What happened, in order. The rules resolve instantly; the view replays this log

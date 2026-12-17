@@ -5,7 +5,7 @@ using UnityEngine;
 
 namespace TTA.Effects
 {
-    public enum TriggerKind { TurnStart, TurnEnd, PlayCard, PlayCost0, ApplyStatus, HackFire, Snap, LoseHp }
+    public enum TriggerKind { TurnStart, TurnEnd, PlayCard, PlayCost0, ApplyStatus, HackFire, Snap, LoseHp, Mount, SpendCells, Hit, HitWithGuard, AttackedOnce, GainDivinity, Ascend, EnemyDeathThisTurn }
 
     /// <summary>
     /// "On...:" in the sheet. Playing the card (usually a power) starts listening for the rest of the fight;
@@ -23,13 +23,13 @@ namespace TTA.Effects
         {
             var state = c.State; var card = c.Card; var self = c.Self; var install = c.Install;
             install?.Triggered.Add(Step);
-            void Run(Combatant target)
+            void Run(Combatant target, MountedGun gun = null)
             {
                 if (install != null && !install.Active) return;      // burnt out or replaced
                 int times = install != null && state.Installs.TriggersTwice ? 2 : 1;
                 for (int i = 0; i < times; i++)
                 {
-                    var ctx = new EffectContext(state, card, self, target);
+                    var ctx = new EffectContext(state, card, self, target) { Gun = gun };
                     Step?.Apply(ctx);
                 }
             }
@@ -47,6 +47,24 @@ namespace TTA.Effects
                 case TriggerKind.HackFire: state.Hooks.HackFired += (s, h) => Run(h.Target); break;
                 case TriggerKind.Snap: state.Hooks.Snapped += s => Run(null); break;
                 case TriggerKind.LoseHp: state.Hooks.PlayerLostHp += (s, n) => Run(null); break;
+                case TriggerKind.Mount: state.Hooks.GunMounted += (s, g) => Run(g.Target, g); break;
+                case TriggerKind.SpendCells: state.Hooks.CellsSpent += (s, n) => Run(null); break;
+                case TriggerKind.Hit: state.Hooks.PlayerHit += (s, e, guard) => Run(e); break;
+                case TriggerKind.HitWithGuard: state.Hooks.PlayerHit += (s, e, guard) => { if (guard) Run(e); }; break;
+                case TriggerKind.AttackedOnce:
+                {
+                    int turn = state.Turn; bool done = false;           // this turn (and the enemy turn after it) only
+                    state.Hooks.PlayerHit += (s, e, guard) => { if (!done && s.Turn == turn) { done = true; Run(e); } };
+                    break;
+                }
+                case TriggerKind.GainDivinity: state.Hooks.DivinityGained += (s, n) => Run(null); break;
+                case TriggerKind.Ascend: state.Hooks.Ascended += s => Run(null); break;
+                case TriggerKind.EnemyDeathThisTurn:
+                {
+                    int turn = state.Turn;
+                    state.Hooks.EnemyDied += (s, e) => { if (s.Turn == turn) Run(s.RandomEnemy()); };
+                    break;
+                }
                 case TriggerKind.ApplyStatus:
                     state.Hooks.StatusApplied += (s, src, dst, status, stacks) =>
                     {

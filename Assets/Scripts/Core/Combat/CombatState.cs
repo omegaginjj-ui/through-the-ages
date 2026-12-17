@@ -37,6 +37,24 @@ namespace TTA.Combat
         public bool NextAttackAddsHpLost;
         public int HpLostThisTurn, HpLostLastTurn;
         public bool HitLastTurn, HitThisRound;
+        // Rook
+        public readonly PowerCells Cells = new PowerCells();
+        public readonly Hardpoints Guns = new Hardpoints();
+        /// <summary>Rook's tech slots ("Core", "Legs"). Same holder type as cyberware.</summary>
+        public readonly Dictionary<string, Installed> Tech = new Dictionary<string, Installed>();
+        public int GuardLostThisRound, GuardLostLastTurn;
+
+        // Theo
+        public readonly DivinityTrack Divinity = new DivinityTrack();
+        public readonly ShadeHost Shades = new ShadeHost();
+        /// <summary>Bonuses that only count while a condition holds (Unconquered Sun).</summary>
+        public readonly List<(Func<CombatState, bool> When, int AttackBonus)> ConditionalAttackBonus = new List<(Func<CombatState, bool>, int)>();
+        /// <summary>Checks run when the round ends (after the enemy turn): "if you lose no HP this turn".</summary>
+        public readonly List<Action> RoundEndChecks = new List<Action>();
+        /// <summary>Checks run at the end of the player's turn: Trials.</summary>
+        public readonly List<Action> TurnEndChecks = new List<Action>();
+        public int DamageDealtThisTurn, HpLostFight, NextAttackBonus, DeathSaves, DeathSaveHp;
+
         /// <summary>Flat bonuses that aren't tied to installed cyberware.</summary>
         public int AttackBonus, GuardBonus, FirstCardDiscount, DamageReduction;
         public readonly List<CombatEvent> Events = new List<CombatEvent>();
@@ -66,7 +84,7 @@ namespace TTA.Combat
             ReactionRules.Install(Modifiers);
             Modifiers.Damage.Add((src, dst, amount) => dst == Player ? Math.Max(0, amount - DamageReduction) : amount);
             Modifiers.Damage.Add((src, dst, amount) => dst != null && dst.GetStatus("Vulnerable") > 0 ? amount * 2 : amount);
-            Modifiers.Block.Add((dst, amount) => dst == Player ? amount + GuardBonus + Installs.GuardBonus : amount);
+            Modifiers.Block.Add((dst, amount) => dst == Player ? amount + GuardBonus + Installs.GuardBonus + (Divinity.Ascended ? DivinityTrack.AscendGuardBonus : 0) : amount);
         }
 
         /// <summary>HP loss that skips Guard, tracked for Solo cards.</summary>
@@ -74,6 +92,7 @@ namespace TTA.Combat
         {
             int lost = Player.LoseHp(amount);
             NotePlayerHpLost(lost);
+            if (Player.IsDead && DeathSaves > 0) { DeathSaves = 0; Player.Revive(DeathSaveHp); }
             return lost;
         }
 
@@ -81,8 +100,26 @@ namespace TTA.Combat
         {
             if (lost <= 0) return;
             HpLostThisTurn += lost;
+            HpLostFight += lost;
             Log(new CombatEvent(CombatEventKind.HpLoss, Player.Id, Player.Id, lost));
             Hooks.RaisePlayerLostHp(this, lost);
+        }
+
+        /// <summary>
+        /// Turns on the hero's own system before the first turn: Glitch's meter (pass her ultimates),
+        /// Rook's reactor, Theo's Divinity. Lyra's pips need nothing.
+        /// </summary>
+        public void SetupHero(string hero, IEnumerable<CardDefinition> ultimates = null)
+        {
+            switch (hero?.ToLowerInvariant())
+            {
+                case "glitch":
+                    Psycho.Enabled = true;
+                    if (ultimates != null) foreach (var u in ultimates) Psycho.Ultimates[u.Playstyle] = u;
+                    break;
+                case "rook": Cells.Enabled = true; break;
+                case "theo": Divinity.Enable(); break;
+            }
         }
 
         public void SetBrain(Combatant enemy, EnemyBrain brain)
@@ -111,11 +148,17 @@ namespace TTA.Combat
             Turn++;
             CardsPlayedThisTurn = 0;
             int keep = GuardDecaysHalf ? Player.Block / 2 : 0;
-            keep = Math.Max(keep, Math.Min(Player.Block, RetainGuardNextTurn));
+            int retain = Math.Max(RetainGuardNextTurn, Tech.Values.Where(t => t.Active).Select(t => t.RetainGuardEachTurn).DefaultIfEmpty(0).Max());
+            keep = Math.Max(keep, Math.Min(Player.Block, retain));
             Player.ClearBlock();
             Player.GainBlock(keep);
             RetainGuardNextTurn = 0;
             Player.Statuses.Remove("Thorns_Burn");
+            Player.Statuses.Remove("Thorns");
+            GuardLostLastTurn = GuardLostThisRound; GuardLostThisRound = 0;
+            Guns.MountedThisTurn = false;
+            if (Cells.Enabled) Cells.Gain(this, Cells.PerTurn(this));
+            DamageDealtThisTurn = 0;
             if (Player.GetStatus("Vulnerable") > 0) Player.AddStatus("Vulnerable", -1);
             HitLastTurn = HitThisRound; HitThisRound = false;
             HpLostLastTurn = HpLostThisTurn; HpLostThisTurn = 0;
@@ -124,6 +167,7 @@ namespace TTA.Combat
             Log(new CombatEvent(CombatEventKind.TurnStart, Player.Id, Player.Id, Turn));
             Queue.TickTurnStart();
             Hacks.TickTurnStart(this);
+            Divinity.TurnStart(this);
             Hooks.RaiseTurnStarted(this);
             Enqueue(new DrawAction(HandSize));
             Queue.ResolveAll(this);
@@ -133,6 +177,12 @@ namespace TTA.Combat
         {
             Hooks.RaiseTurnEnded(this);
             Queue.ResolveAll(this);
+            Guns.FireAll(this, 1);
+            Shades.TurnEnd(this);
+            foreach (var check in TurnEndChecks.ToList()) check();
+            TurnEndChecks.Clear();
+            Queue.ResolveAll(this);
+            Divinity.TurnEnd(this);
             Pips.FadeOldest();
             Psycho.EndOfTurnRoll(this);
             Deck.DiscardHand();
@@ -180,6 +230,9 @@ namespace TTA.Combat
                     if (enemy.GetStatus(timed) > 0) enemy.AddStatus(timed, -1);
                 if (Brains.TryGetValue(enemy, out var brain)) brain.ChooseNext(CombatRng);
             }
+            foreach (var check in RoundEndChecks.ToList()) check();
+            RoundEndChecks.Clear();
+            Queue.ResolveAll(this);
         }
 
         /// <summary>Plays a card from hand. Returns false if it can't be paid for.</summary>
@@ -217,7 +270,8 @@ namespace TTA.Combat
             Hooks.RaiseCardPlayed(this, card);
             Queue.ResolveAll(this);
 
-            if (card.Definition.Type == CardType.Power) return true;          // powers stay in play
+            if (card.Definition.Type == CardType.Power || card.Definition.Type == CardType.Tech) return true;   // stay in play
+            if (card.Definition.Type == CardType.Gun && Guns.Holds(card)) return true;                         // on a hardpoint until out of ammo
             if (card.Definition.Exhaust) Deck.Exhaust.Add(card); else Deck.Discard.Add(card);
             return true;
         }

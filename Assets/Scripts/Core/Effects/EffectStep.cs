@@ -28,6 +28,11 @@ namespace TTA.Effects
         /// <summary>Set while an Install: step runs, so bonuses and triggers belong to that cyberware.</summary>
         public Installed Install;
         public int RageAtStart;
+        /// <summary>The gun an OnMount: trigger is about (Gun Kata).</summary>
+        public MountedGun Gun;
+        /// <summary>Hits this card has made (Mourning Wail) and enemies dead when it started (OnKill).</summary>
+        public int Hits;
+        public readonly int DeadAtStart;
         public bool RageUsed;
         /// <summary>Rage this card spent; only that much is removed afterwards, so Rage gained by the card stays.</summary>
         public int RageSpent;
@@ -35,6 +40,7 @@ namespace TTA.Effects
         public EffectContext(CombatState state, CardInstance card, Combatant self, Combatant target)
         {
             State = state; Card = card; Self = self; Target = target;
+            DeadAtStart = state.Enemies.Count(e => e.IsDead);
         }
 
         public IEnumerable<Combatant> LivingEnemies => State.LivingEnemies;
@@ -56,15 +62,18 @@ namespace TTA.Effects
             var s = ctx.State;
             if (ctx.Card != null && ctx.Card.Definition.Type == Cards.CardType.Attack && ctx.Self == s.Player)
             {
-                amount += s.AttackBonus + s.Installs.AttackBonus;
+                amount += s.AttackBonus + s.Installs.AttackBonus + (s.Divinity.Ascended ? DivinityTrack.AscendAttackBonus : 0);
+                foreach (var (when, bonus) in s.ConditionalAttackBonus) if (when(s)) amount += bonus;
                 if (!ctx.RageUsed)
                 {
                     ctx.RageUsed = true;                       // Rage and "add HP lost" land on the card's first hit
                     amount += s.Rage;
                     ctx.RageSpent = s.Rage;
                     if (s.NextAttackAddsHpLost) { amount += s.HpLostThisTurn; s.NextAttackAddsHpLost = false; }
+                    amount += s.NextAttackBonus; s.NextAttackBonus = 0;
                 }
             }
+            ctx.Hits++;
             s.Enqueue(new DamageAction(ctx.Self, target, amount, element) { OnResolved = lost => ctx.DamageDealt += lost });
         }
 

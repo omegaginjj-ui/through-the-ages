@@ -51,6 +51,9 @@ namespace TTA.Combat
             return lost;
         }
 
+        /// <summary>Cheat Death: back to this much HP.</summary>
+        public void Revive(int hp) { Hp = Math.Max(1, Math.Min(MaxHp, hp)); }
+
         public void LoseAllBlock() { Block = 0; }
 
         public void Heal(int amount) { Hp = Math.Min(MaxHp, Hp + Math.Max(0, amount)); }

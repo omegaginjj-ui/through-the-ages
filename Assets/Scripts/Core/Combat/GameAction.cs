@@ -31,6 +31,8 @@ namespace TTA.Combat
         public Action<int> OnResolved;
         /// <summary>Damage made by a reaction: never reacts again.</summary>
         public bool IsReaction;
+        /// <summary>Ignores Guard (Sabot Round).</summary>
+        public bool Pierce;
 
         public DamageAction(Combatant source, Combatant target, int amount, string element = null)
         {
@@ -40,14 +42,29 @@ namespace TTA.Combat
         public override void Resolve(CombatState state)
         {
             if (Target == null || Target.IsDead) return;
-            int amount = state.Modifiers.ModifyDamage(Source, Target, BaseAmount);
-            int lost = Target.TakeDamage(amount);
+            int amount = BaseAmount;
+            if (Source == state.Player && Target != state.Player)
+            {
+                int targeted = Target.GetStatus("Targeted");                  // Spotter Drone: next hit +N
+                if (targeted > 0) { amount += targeted; Target.AddStatus("Targeted", -targeted); }
+                if (Target.GetStatus("DoubleNextHit") > 0) { amount *= 2; Target.AddStatus("DoubleNextHit", -1); }
+            }
+            amount = state.Modifiers.ModifyDamage(Source, Target, amount);
+            int blockBefore = Target.Block;
+            int lost = Pierce ? Target.LoseHp(amount) : Target.TakeDamage(amount);
+            if (Target == state.Player) state.GuardLostThisRound += blockBefore - Target.Block;
+            else if (Source == state.Player) state.DamageDealtThisTurn += amount;
+            if (Target == state.Player && Target.IsDead && state.DeathSaves > 0) { state.DeathSaves = 0; Target.Revive(state.DeathSaveHp); }
             if (Target == state.Player && Source != null) { state.HitThisRound = true; state.NotePlayerHpLost(lost); }
             state.Log(new CombatEvent(CombatEventKind.Damage, Source?.Id, Target.Id, lost, Element));
             OnResolved?.Invoke(lost);
             if (!IsReaction && Target != state.Player && !Target.IsDead) state.Reactions.OnElementHit(state, Source, Target, Element);
             state.Hooks.RaiseDamageDealt(state, Source, Target, lost);
-            if (Target.IsDead) state.Log(new CombatEvent(CombatEventKind.Death, Source?.Id, Target.Id, 0));
+            if (Target.IsDead)
+            {
+                state.Log(new CombatEvent(CombatEventKind.Death, Source?.Id, Target.Id, 0));
+                if (Target != state.Player) state.Hooks.RaiseEnemyDied(state, Target);
+            }
         }
     }
 

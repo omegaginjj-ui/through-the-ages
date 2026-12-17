@@ -88,6 +88,9 @@ namespace TTA.Combat
         public CardInstance Card;
         public bool Active = true;
         public int AttackBonus, GuardBonus, FirstCardDiscount;
+        // Rook's tech uses the same holder: one per slot (Core, Legs), replaced by a new tech in that slot.
+        public string Slot;
+        public int MaxCellsBonus, CellsPerTurn, Hardpoints, RetainGuardEachTurn;
         /// <summary>The inner steps of its On...: triggers, for Overdrive's "trigger every cyberware".</summary>
         public readonly List<EffectStep> Triggered = new List<EffectStep>();
     }

@@ -61,9 +61,13 @@ namespace TTA.Combat
             if (Enemy.GetStatus(ReactionRules.Mired) > 0) { amount /= 2; Enemy.AddStatus(ReactionRules.Mired, -1); }
             int weaken = Enemy.GetStatus("Weaken");
             if (weaken > 0) { amount = Math.Max(0, amount - weaken); Enemy.AddStatus("Weaken", -weaken); }
+            bool hadGuard = s.Player.Block > 0;
             new DamageAction(Enemy, s.Player, amount).Resolve(s);
+            s.Hooks.RaisePlayerHit(s, Enemy, hadGuard);
             int thorns = s.Player.GetStatus("Thorns_Burn");
             if (thorns > 0) s.Queue.EnqueueFront(new StatusAction(s.Player, Enemy, ReactionRules.Burn, thorns));
+            int spikes = s.Player.GetStatus("Thorns");                          // Counter Battery: deal N back
+            if (spikes > 0) s.Queue.EnqueueFront(new DamageAction(s.Player, Enemy, spikes) { IsReaction = true });
         }
     }
 }

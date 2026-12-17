@@ -40,7 +40,8 @@ namespace TTA.Cards
         {
             int cost = BaseCost;
             foreach (var rule in Effects.OfType<ICostRule>()) cost = rule.ModifyCost(state, cost);
-            if (state.CardsPlayedThisTurn == 0) cost -= state.FirstCardDiscount + state.Installs.FirstCardDiscount;
+            if (state.CardsPlayedThisTurn == 0)
+                cost -= state.FirstCardDiscount + state.Installs.FirstCardDiscount + (state.Divinity.Ascended ? DivinityTrack.AscendFirstCardDiscount : 0);
             foreach (var kv in state.NextCardDiscount)
                 if (Tags.Contains(kv.Key.ToLowerInvariant())) cost -= kv.Value;
             foreach (var floor in Effects.OfType<MinCost>()) cost = System.Math.Max(cost, floor.Floor);
