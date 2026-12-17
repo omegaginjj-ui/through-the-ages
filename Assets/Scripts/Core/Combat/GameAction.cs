@@ -42,6 +42,7 @@ namespace TTA.Combat
             if (Target == null || Target.IsDead) return;
             int amount = state.Modifiers.ModifyDamage(Source, Target, BaseAmount);
             int lost = Target.TakeDamage(amount);
+            if (Target == state.Player && Source != null) { state.HitThisRound = true; state.NotePlayerHpLost(lost); }
             state.Log(new CombatEvent(CombatEventKind.Damage, Source?.Id, Target.Id, lost, Element));
             OnResolved?.Invoke(lost);
             if (!IsReaction && Target != state.Player && !Target.IsDead) state.Reactions.OnElementHit(state, Source, Target, Element);

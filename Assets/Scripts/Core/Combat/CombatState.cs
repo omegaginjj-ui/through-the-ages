@@ -24,6 +24,21 @@ namespace TTA.Combat
         public readonly ReactionRules Reactions = new ReactionRules();
         /// <summary>Enemy move lists. An enemy without one does nothing on its turn.</summary>
         public readonly Dictionary<Combatant, EnemyBrain> Brains = new Dictionary<Combatant, EnemyBrain>();
+
+        // Glitch
+        public readonly HackQueue Hacks = new HackQueue();
+        public readonly InstallRack Installs = new InstallRack();
+        public readonly PsychoMeter Psycho = new PsychoMeter();
+        /// <summary>Cards that join the hand at the start of next turn (Glitch's ultimates).</summary>
+        public readonly List<CardInstance> NextTurnHand = new List<CardInstance>();
+        public int Rage;
+        public bool KeepRage;
+        public bool NextCardTwice;
+        public bool NextAttackAddsHpLost;
+        public int HpLostThisTurn, HpLostLastTurn;
+        public bool HitLastTurn, HitThisRound;
+        /// <summary>Flat bonuses that aren't tied to installed cyberware.</summary>
+        public int AttackBonus, GuardBonus, FirstCardDiscount, DamageReduction;
         public readonly List<CombatEvent> Events = new List<CombatEvent>();
 
         /// <summary>Shuffles only. Kept apart from combat rolls so shuffles replay the same.</summary>
@@ -49,6 +64,25 @@ namespace TTA.Combat
             CombatRng = rng.Stream(RunRandom.Combat);
             Deck = new DeckPiles(deck, ShuffleRng);
             ReactionRules.Install(Modifiers);
+            Modifiers.Damage.Add((src, dst, amount) => dst == Player ? Math.Max(0, amount - DamageReduction) : amount);
+            Modifiers.Damage.Add((src, dst, amount) => dst != null && dst.GetStatus("Vulnerable") > 0 ? amount * 2 : amount);
+            Modifiers.Block.Add((dst, amount) => dst == Player ? amount + GuardBonus + Installs.GuardBonus : amount);
+        }
+
+        /// <summary>HP loss that skips Guard, tracked for Solo cards.</summary>
+        public int PlayerLoseHp(int amount)
+        {
+            int lost = Player.LoseHp(amount);
+            NotePlayerHpLost(lost);
+            return lost;
+        }
+
+        internal void NotePlayerHpLost(int lost)
+        {
+            if (lost <= 0) return;
+            HpLostThisTurn += lost;
+            Log(new CombatEvent(CombatEventKind.HpLoss, Player.Id, Player.Id, lost));
+            Hooks.RaisePlayerLostHp(this, lost);
         }
 
         public void SetBrain(Combatant enemy, EnemyBrain brain)
@@ -82,9 +116,14 @@ namespace TTA.Combat
             Player.GainBlock(keep);
             RetainGuardNextTurn = 0;
             Player.Statuses.Remove("Thorns_Burn");
+            if (Player.GetStatus("Vulnerable") > 0) Player.AddStatus("Vulnerable", -1);
+            HitLastTurn = HitThisRound; HitThisRound = false;
+            HpLostLastTurn = HpLostThisTurn; HpLostThisTurn = 0;
+            Deck.Hand.AddRange(NextTurnHand); NextTurnHand.Clear();
             Energy = StartingEnergy;
             Log(new CombatEvent(CombatEventKind.TurnStart, Player.Id, Player.Id, Turn));
             Queue.TickTurnStart();
+            Hacks.TickTurnStart(this);
             Hooks.RaiseTurnStarted(this);
             Enqueue(new DrawAction(HandSize));
             Queue.ResolveAll(this);
@@ -95,6 +134,7 @@ namespace TTA.Combat
             Hooks.RaiseTurnEnded(this);
             Queue.ResolveAll(this);
             Pips.FadeOldest();
+            Psycho.EndOfTurnRoll(this);
             Deck.DiscardHand();
             Log(new CombatEvent(CombatEventKind.TurnEnd, Player.Id, Player.Id, Turn));
             EnemyTurn();
@@ -156,17 +196,23 @@ namespace TTA.Combat
             Reactions.ThisCard = 0;
             Reactions.AllReactionsThisCard = Reactions.NextCardAllReactions;
             Reactions.NextCardAllReactions = false;
+            if (Psycho.Enabled) { Psycho.Add(Psycho.PerCard); Psycho.LastPlaystyle = card.Definition.Playstyle; }
+            int passes = NextCardTwice ? 2 : 1;
+            NextCardTwice = false;
 
             // Steps resolve one at a time, so "If the target is Burning" sees the step before it.
             var ctx = new Effects.EffectContext(this, card, Player, target);
             ctx.Steps = card.Effects.ToList();
-            for (int i = 0; i < ctx.Steps.Count; i++)
-            {
-                ctx.StepIndex = i;
-                ctx.Steps[i]?.Apply(ctx);
-                Queue.ResolveAll(this);
-                if (IsOver) break;
-            }
+            ctx.RageAtStart = Rage;
+            for (int pass = 0; pass < passes && !IsOver; pass++)
+                for (int i = 0; i < ctx.Steps.Count; i++)
+                {
+                    ctx.StepIndex = i;
+                    ctx.Steps[i]?.Apply(ctx);
+                    Queue.ResolveAll(this);
+                    if (IsOver) break;
+                }
+            if (!KeepRage) Rage = Math.Max(0, Rage - ctx.RageSpent);
             Reactions.AllReactionsThisCard = false;
             Hooks.RaiseCardPlayed(this, card);
             Queue.ResolveAll(this);

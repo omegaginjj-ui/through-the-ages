@@ -43,6 +43,16 @@ namespace TTA.Combat
             return lost;
         }
 
+        /// <summary>HP loss that ignores Guard (Brawl, Bloodrush). Returns HP actually lost.</summary>
+        public int LoseHp(int amount)
+        {
+            int lost = Math.Min(Hp, Math.Max(0, amount));
+            Hp -= lost;
+            return lost;
+        }
+
+        public void LoseAllBlock() { Block = 0; }
+
         public void Heal(int amount) { Hp = Math.Min(MaxHp, Hp + Math.Max(0, amount)); }
     }
 }

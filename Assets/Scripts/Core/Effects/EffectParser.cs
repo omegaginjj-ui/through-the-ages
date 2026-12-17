@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
+using TTA.Combat;
 
 namespace TTA.Effects
 {
@@ -60,6 +61,40 @@ namespace TTA.Effects
             ["RetainGuard"] = a => new RetainGuard { UpTo = a.Int(0) },
             ["SetGuardDecay"] = a => new SetGuardDecay { Mode = a.Str(0) ?? "Half" },
             ["MinCost"] = a => new MinCost { Floor = a.Int(0) },
+            // Glitch
+            ["StripGuard"] = a => a.Str(0) == "All" ? new StripGuard { All = true } : new StripGuard { Amount = a.Int(0) },
+            ["FireQueue"] = a => new FireQueue { Times = a.Str(1) == "Twice" ? 2 : 1 },
+            ["NextHackTwice"] = a => new NextHackTwice(),
+            ["AddQueueSlot"] = a => new AddQueueSlot { Amount = a.Int(0, 1) },
+            ["FillQueueWithLastHack"] = a => new FillQueueWithLastHack(),
+            ["QueueFiresTwice"] = a => new QueueFiresTwice(),
+            ["LockQueue"] = a => new LockQueue { Turns = a.Int(0, 1) },
+            ["DealDamagePerInstalled"] = a => new DealDamagePerInstalled { PerItem = a.Int(0), Min = a.Str(1) == "Min" ? a.Int(2) : 0 },
+            ["DealDamageIfInstalled"] = a => new DealDamageIfInstalled { Base = a.Int(0), Boosted = a.Int(1), AtLeast = a.Int(2, 1) },
+            ["GainGuardPerInstalled"] = a => new GainGuardPerInstalled { PerItem = a.Int(0) },
+            ["AttackBonus"] = a => new AttackBonus { Amount = a.Int(0) },
+            ["GuardBonus"] = a => new GuardBonus { Amount = a.Int(0) },
+            ["DiscountFirstCard"] = a => new DiscountFirstCard { Amount = a.Int(0, 1) },
+            ["InstallTriggersTwice"] = a => new InstallTriggersTwice(),
+            ["TriggerInstalled"] = a => new TriggerInstalled { Times = a.Int(0, 1) },
+            ["DestroyRandomInstalled"] = a => new DestroyRandomInstalled { Count = a.Int(0, 1) },
+            ["Psycho"] = a => new Psycho { Amount = a.Int(0) },
+            ["Chill"] = a => new Chill { Amount = a.Int(0) },
+            ["KeepHalfMeter"] = a => new KeepHalfMeter(),
+            ["GainRage"] = a => new GainRage { Amount = a.Int(0) },
+            ["AddRage"] = a => new AddRage(),
+            ["KeepRage"] = a => new KeepRage(),
+            ["GainGuardFromRage"] = a => new GainGuardFromRage(),
+            ["LoseHP"] = a => new LoseHP { Amount = a.Int(0) },
+            ["GainEnergy"] = a => new GainEnergy { Amount = a.Int(0, 1) },
+            ["NextCardTwice"] = a => new NextCardTwice(),
+            ["NextAttackAddsHPLost"] = a => new NextAttackAddsHPLost(),
+            ["GainGuardIfLostHP"] = a => new GainGuardIfLostHP { Base = a.Int(0), Boosted = a.Int(1) },
+            ["GainGuardIfBelowHalf"] = a => new GainGuardIfBelowHalf { Base = a.Int(0), Boosted = a.Int(1) },
+            ["DealDamageIfHitLastTurn"] = a => new DealDamageIfHitLastTurn { Base = a.Int(0), Boosted = a.Int(1) },
+            ["DamageReduction"] = a => new DamageReduction { Amount = a.Int(0) },
+            ["DealDamageSplit"] = a => new DealDamageSplit { Total = a.Int(0) },
+            ["LoseAllGuard"] = a => new LoseAllGuard(),
             ["CostZeroIfPips"] = a => new CostZeroIfPips { Element = a.Str(0), AtLeast = a.Int(1, 1) },
         };
 
@@ -70,11 +105,14 @@ namespace TTA.Effects
             ["OnPlayCard"] = TriggerKind.PlayCard,
             ["OnPlayCost0"] = TriggerKind.PlayCost0,
             ["OnApplyStatus"] = TriggerKind.ApplyStatus,
+            ["OnHackFire"] = TriggerKind.HackFire,
+            ["OnSnap"] = TriggerKind.Snap,
+            ["OnLoseHP"] = TriggerKind.LoseHp,
         };
 
         /// <summary>Names the parser builds, for the sheet's How to use tab and for tests.</summary>
         public static IEnumerable<string> KnownNames =>
-            Factories.Keys.Concat(Triggers.Keys).Concat(new[] { "Repeat", "IfStatus", "IfPip", "ByHighestPip", "OnReaction" });
+            Factories.Keys.Concat(Triggers.Keys).Concat(new[] { "Repeat", "IfStatus", "IfPip", "ByHighestPip", "OnReaction", "Install", "IfQueue", "IfQueueFull", "QueueHack" });
 
         public static Result Parse(string text)
         {
@@ -103,6 +141,12 @@ namespace TTA.Effects
                     case "IfPip": return new IfPip { Element = head.Str(0), AtLeast = head.Int(1, 1), Step = ParseStep(rest, warnings) };
                     case "ByHighestPip": return ParseBranches(rest, warnings);
                     case "OnReaction": return new OnReaction { Step = ParseStep(rest, warnings) };
+                    case "Install": return new Install { Step = ParseStep(rest, warnings) };
+                    case "IfQueue": return new IfQueue { AtLeast = head.Int(0, 1), Step = ParseStep(rest, warnings) };
+                    case "IfQueueFull": return new IfQueue { Full = true, Step = ParseStep(rest, warnings) };
+                    case "QueueHack":
+                        if (!Enum.TryParse(head.Str(0), true, out HackMode mode)) return Unknown(s, warnings);
+                        return new QueueHack { Mode = mode, Turns = head.Int(1, 1), Step = ParseStep(rest, warnings) };
                 }
                 if (Triggers.TryGetValue(head.Name, out var kind))
                     return new OnTrigger { When = kind, Status = head.Str(0), Step = ParseStep(rest, warnings) };

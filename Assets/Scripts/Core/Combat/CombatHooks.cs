@@ -15,12 +15,18 @@ namespace TTA.Combat
         public event Action<CombatState, Combatant, Combatant, int> DamageDealt;
         public event Action<CombatState, Combatant, Combatant, string, int> StatusApplied;
         public event Action<CombatState, Combatant, Combatant, string> ReactionTriggered;
+        public event Action<CombatState, Hack> HackFired;
+        public event Action<CombatState> Snapped;
+        public event Action<CombatState, int> PlayerLostHp;
 
         public void RaiseTurnStarted(CombatState s) => TurnStarted?.Invoke(s);
         public void RaiseTurnEnded(CombatState s) => TurnEnded?.Invoke(s);
         public void RaiseCardPlayed(CombatState s, Cards.CardInstance c) => CardPlayed?.Invoke(s, c);
         public void RaiseDamageDealt(CombatState s, Combatant src, Combatant dst, int amount) => DamageDealt?.Invoke(s, src, dst, amount);
         public void RaiseReaction(CombatState s, Combatant src, Combatant dst, string reaction) => ReactionTriggered?.Invoke(s, src, dst, reaction);
+        public void RaiseHackFired(CombatState s, Hack h) => HackFired?.Invoke(s, h);
+        public void RaiseSnap(CombatState s) => Snapped?.Invoke(s);
+        public void RaisePlayerLostHp(CombatState s, int amount) => PlayerLostHp?.Invoke(s, amount);
         public void RaiseStatusApplied(CombatState s, Combatant src, Combatant dst, string status, int stacks) => StatusApplied?.Invoke(s, src, dst, status, stacks);
     }
 

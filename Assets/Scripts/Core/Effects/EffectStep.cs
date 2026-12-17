@@ -25,6 +25,12 @@ namespace TTA.Effects
         public int StepIndex;
         /// <summary>Inside an "A + B" sequence: a random hit retargets the rest of it.</summary>
         public bool InSequence;
+        /// <summary>Set while an Install: step runs, so bonuses and triggers belong to that cyberware.</summary>
+        public Installed Install;
+        public int RageAtStart;
+        public bool RageUsed;
+        /// <summary>Rage this card spent; only that much is removed afterwards, so Rage gained by the card stays.</summary>
+        public int RageSpent;
 
         public EffectContext(CombatState state, CardInstance card, Combatant self, Combatant target)
         {
@@ -47,7 +53,19 @@ namespace TTA.Effects
         protected static void Hit(EffectContext ctx, Combatant target, int amount, string element)
         {
             if (target == null || target.IsDead) return;
-            ctx.State.Enqueue(new DamageAction(ctx.Self, target, amount, element) { OnResolved = lost => ctx.DamageDealt += lost });
+            var s = ctx.State;
+            if (ctx.Card != null && ctx.Card.Definition.Type == Cards.CardType.Attack && ctx.Self == s.Player)
+            {
+                amount += s.AttackBonus + s.Installs.AttackBonus;
+                if (!ctx.RageUsed)
+                {
+                    ctx.RageUsed = true;                       // Rage and "add HP lost" land on the card's first hit
+                    amount += s.Rage;
+                    ctx.RageSpent = s.Rage;
+                    if (s.NextAttackAddsHpLost) { amount += s.HpLostThisTurn; s.NextAttackAddsHpLost = false; }
+                }
+            }
+            s.Enqueue(new DamageAction(ctx.Self, target, amount, element) { OnResolved = lost => ctx.DamageDealt += lost });
         }
 
         protected static void HitAll(EffectContext ctx, int amount, string element)

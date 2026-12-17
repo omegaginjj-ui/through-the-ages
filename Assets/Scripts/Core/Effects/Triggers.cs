@@ -5,7 +5,7 @@ using UnityEngine;
 
 namespace TTA.Effects
 {
-    public enum TriggerKind { TurnStart, TurnEnd, PlayCard, PlayCost0, ApplyStatus }
+    public enum TriggerKind { TurnStart, TurnEnd, PlayCard, PlayCost0, ApplyStatus, HackFire, Snap, LoseHp }
 
     /// <summary>
     /// "On...:" in the sheet. Playing the card (usually a power) starts listening for the rest of the fight;
@@ -21,11 +21,17 @@ namespace TTA.Effects
 
         public override void Apply(EffectContext c)
         {
-            var state = c.State; var card = c.Card; var self = c.Self;
+            var state = c.State; var card = c.Card; var self = c.Self; var install = c.Install;
+            install?.Triggered.Add(Step);
             void Run(Combatant target)
             {
-                var ctx = new EffectContext(state, card, self, target);
-                Step?.Apply(ctx);
+                if (install != null && !install.Active) return;      // burnt out or replaced
+                int times = install != null && state.Installs.TriggersTwice ? 2 : 1;
+                for (int i = 0; i < times; i++)
+                {
+                    var ctx = new EffectContext(state, card, self, target);
+                    Step?.Apply(ctx);
+                }
             }
 
             switch (When)
@@ -38,6 +44,9 @@ namespace TTA.Effects
                 case TriggerKind.PlayCost0:
                     state.Hooks.CardPlayed += (s, played) => { if (played != card && played.BaseCost == 0) Run(s.RandomEnemy()); };
                     break;
+                case TriggerKind.HackFire: state.Hooks.HackFired += (s, h) => Run(h.Target); break;
+                case TriggerKind.Snap: state.Hooks.Snapped += s => Run(null); break;
+                case TriggerKind.LoseHp: state.Hooks.PlayerLostHp += (s, n) => Run(null); break;
                 case TriggerKind.ApplyStatus:
                     state.Hooks.StatusApplied += (s, src, dst, status, stacks) =>
                     {
