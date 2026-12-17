@@ -18,7 +18,7 @@ namespace TTA.Tests
         public void FireThenLightningIsThunderfire()
         {
             var s = Ready(1);
-            TestKit.Play(s, TestKit.Card("lyra.starfire_lance", 2, "DealDamage 8 Fire; DealDamage 8 Lightning"));
+            TestKit.Play(s, TestKit.Card("lyra.starfire_lance", 2, "DealDamage 8 Fire; ApplyStatus Burn 1; DealDamage 8 Lightning"));
             Assert.AreEqual(24, s.Enemies[0].Hp);   // 8 + 8 + 10 burst
             Assert.IsTrue(s.Events.Any(e => e.Kind == CombatEventKind.Reaction && e.Detail == "Thunderfire"));
         }
@@ -41,7 +41,7 @@ namespace TTA.Tests
             TestKit.Play(s, TestKit.Card("lyra.ember_bolt", 1, "DealDamage 6 Fire"));
             TestKit.Play(s, TestKit.Card("lyra.ember_bolt", 1, "DealDamage 6 Fire"));
             Assert.AreEqual(38, s.Enemies[0].Hp);
-            Assert.AreEqual(1, s.Enemies[0].GetStatus("Burn"));
+            Assert.AreEqual(0, s.Enemies[0].GetStatus("Burn"));   // plain hits leave no mark
         }
 
         [Test]
@@ -52,7 +52,7 @@ namespace TTA.Tests
             TestKit.Play(s, TestKit.Card("lyra.chain_spark", 0, "DealDamage 3 Lightning; OnReaction: RepeatOnNext"));
             Assert.AreEqual(3, s.Reactions.ThisCard);
             Assert.IsTrue(s.Enemies.All(e => e.GetStatus("Soaked") == 0));
-            Assert.AreEqual(new[] { 42, 37, 32 }, s.Enemies.Select(e => e.Hp).ToArray());
+            Assert.AreEqual(new[] { 44, 41, 38 }, s.Enemies.Select(e => e.Hp).ToArray());
         }
 
         [Test]
@@ -160,7 +160,7 @@ namespace TTA.Tests
             foreach (var e in s.Enemies)
             {
                 int hits = (50 - e.Hp) / 2;
-                Assert.AreEqual(hits == 0 ? 0 : hits + 1, e.GetStatus("Burn"), e.Id);   // first hit leaves a Burn mark too
+                Assert.AreEqual(hits, e.GetStatus("Burn"), e.Id);
             }
         }
 

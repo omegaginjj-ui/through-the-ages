@@ -8,8 +8,8 @@ namespace TTA.Combat
     /// Lyra's elemental reactions (Game Design rules, How to use tab).
     /// Each element has a mark: Fire = Burn, Water = Soaked, Earth = Grounded, Lightning = Charged.
     /// An elemental hit (or a mark being applied) on an enemy that carries a mark of a different
-    /// element triggers that pair's reaction and uses the old mark up (Burn is halved, rounding down). A hit that doesn't react
-    /// leaves its own mark (1 stack) if the enemy doesn't have it yet.
+    /// element triggers that pair's reaction and uses the old mark up (Burn is halved, rounding down).
+    /// Marks come only from cards that apply them: a plain hit leaves none (HitsLeaveMarks = false).
     /// Reaction damage never triggers another reaction.
     /// </summary>
     public sealed class ReactionRules
@@ -27,10 +27,10 @@ namespace TTA.Combat
 
         /// <summary>What a reaction does to Burn: halve it, rounding down (Game Design, after Balance report 1).</summary>
         public BurnUse BurnOnReaction = BurnUse.Halve;
-        /// <summary>Elemental hits leave their mark. Balance proposes off (marks only from cards that apply them); waiting on Game Design.</summary>
-        public bool HitsLeaveMarks = true;
+        /// <summary>Off by rule (Game Design, after Balance sims): marks come only from cards that apply them.</summary>
+        public bool HitsLeaveMarks = false;
         /// <summary>Reaction numbers (Game Design owns them; Balance tunes them).</summary>
-        public int MagmaDamage = 6, MagmaBurn = 3, ThunderfireDamage = 10, StormwaterDamage = 5;
+        public int MagmaDamage = 6, MagmaBurn = 3, ThunderfireDamage = 10, StormwaterDamage = 3;
         /// <summary>Set by Elemental Convergence: the next card triggers every reaction it can.</summary>
         public bool NextCardAllReactions;
         internal bool AllReactionsThisCard;
