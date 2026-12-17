@@ -100,9 +100,21 @@ namespace TTA.Combat
             EnemyTurn();
         }
 
-        /// <summary>Each living enemy acts on its shown intent, then Burn ticks and timed statuses count down.</summary>
+        /// <summary>
+        /// Burn ticks first (end of the player's turn, so a Burn kill saves you a hit), then each
+        /// living enemy acts on its shown intent, then timed statuses count down and new intents are chosen.
+        /// </summary>
         public void EnemyTurn()
         {
+            foreach (var enemy in LivingEnemies.ToList())
+            {
+                int burn = enemy.GetStatus(ReactionRules.Burn);
+                if (burn <= 0) continue;
+                Enqueue(new DamageAction(null, enemy, burn) { IsReaction = true });
+                Queue.ResolveAll(this);
+                enemy.AddStatus(ReactionRules.Burn, -1);
+            }
+
             foreach (var enemy in LivingEnemies.ToList())
             {
                 if (IsOver) return;
@@ -124,13 +136,6 @@ namespace TTA.Combat
 
             foreach (var enemy in LivingEnemies.ToList())
             {
-                int burn = enemy.GetStatus(ReactionRules.Burn);
-                if (burn > 0)
-                {
-                    Enqueue(new DamageAction(null, enemy, burn) { IsReaction = true });
-                    Queue.ResolveAll(this);
-                    enemy.AddStatus(ReactionRules.Burn, -1);
-                }
                 foreach (var timed in new[] { ReactionRules.Steamed, ReactionRules.Shattered })
                     if (enemy.GetStatus(timed) > 0) enemy.AddStatus(timed, -1);
                 if (Brains.TryGetValue(enemy, out var brain)) brain.ChooseNext(CombatRng);

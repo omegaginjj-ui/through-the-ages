@@ -101,8 +101,9 @@ namespace TTA.Tests
             s.SetBrain(foe, new EnemyBrain(new[] { new Intent { Kind = IntentKind.Attack, Amount = 1 } }));
             TestKit.Play(s, TestKit.Card("lyra.mirage_of_embers", 1, "ApplyStatusSelf Thorns_Burn 2", CardType.Skill));
             s.EndPlayerTurn();
-            Assert.AreEqual(1, foe.GetStatus("Burn"));   // gained 2, ticked for 2, then -1
-            Assert.AreEqual(48, foe.Hp);
+            Assert.AreEqual(2, foe.GetStatus("Burn"));   // gained after this turn's tick
+            s.StartPlayerTurn(); s.EndPlayerTurn();
+            Assert.AreEqual(48, foe.Hp);                 // ticks next turn, before it attacks
         }
 
         [Test]
