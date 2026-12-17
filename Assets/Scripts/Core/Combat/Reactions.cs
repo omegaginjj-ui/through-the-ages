@@ -27,8 +27,10 @@ namespace TTA.Combat
 
         /// <summary>What a reaction does to Burn: halve it, rounding down (Game Design, after Balance report 1).</summary>
         public BurnUse BurnOnReaction = BurnUse.Halve;
-        /// <summary>Elemental hits leave their mark. Off for heroes without elements.</summary>
+        /// <summary>Elemental hits leave their mark. Balance proposes off (marks only from cards that apply them); waiting on Game Design.</summary>
         public bool HitsLeaveMarks = true;
+        /// <summary>Reaction numbers (Game Design owns them; Balance tunes them).</summary>
+        public int MagmaDamage = 6, MagmaBurn = 3, ThunderfireDamage = 10, StormwaterDamage = 5;
         /// <summary>Set by Elemental Convergence: the next card triggers every reaction it can.</summary>
         public bool NextCardAllReactions;
         internal bool AllReactionsThisCard;
@@ -95,14 +97,14 @@ namespace TTA.Combat
             {
                 case "Steam": target.AddStatus(Steamed, 2); break;                   // deals 25% less for 2 turns
                 case "Magma":
-                    s.Queue.EnqueueFront(new StatusAction(source, target, Burn, 3) { IsReaction = true });
-                    s.Queue.EnqueueFront(new DamageAction(source, target, 6, "Fire") { IsReaction = true });
+                    s.Queue.EnqueueFront(new StatusAction(source, target, Burn, MagmaBurn) { IsReaction = true });
+                    s.Queue.EnqueueFront(new DamageAction(source, target, MagmaDamage, "Fire") { IsReaction = true });
                     break;
-                case "Thunderfire": s.Queue.EnqueueFront(new DamageAction(source, target, 10, null) { IsReaction = true }); break;
+                case "Thunderfire": s.Queue.EnqueueFront(new DamageAction(source, target, ThunderfireDamage, null) { IsReaction = true }); break;
                 case "Mire": target.AddStatus(Mired, 1); break;                      // next attack deals half
                 case "Stormwater":
                     foreach (var e in s.LivingEnemies.Where(e => e.GetStatus(Soaked) > 0 || e == target).ToList())
-                        s.Queue.EnqueueFront(new DamageAction(source, e, 5, "Lightning") { IsReaction = true });
+                        s.Queue.EnqueueFront(new DamageAction(source, e, StormwaterDamage, "Lightning") { IsReaction = true });
                     break;
                 case "Shatter": target.AddStatus(Shattered, 2); break;               // takes 50% more for 2 turns
             }
