@@ -1,0 +1,74 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using TTA.Cards;
+using TTA.Combat;
+
+namespace TTA.Effects
+{
+    /// <summary>What a step needs while a card resolves. Also carries results between steps.</summary>
+    public sealed class EffectContext
+    {
+        public readonly CombatState State;
+        public readonly CardInstance Card;
+        public readonly Combatant Self;
+        public Combatant Target;
+
+        /// <summary>Pips spent by the last SpendPips step.</summary>
+        public int LastSpent;
+        /// <summary>Stacks removed by the last ConsumeStatus step.</summary>
+        public int LastConsumed;
+        /// <summary>HP lost by enemies from this card so far.</summary>
+        public int DamageDealt;
+
+        public EffectContext(CombatState state, CardInstance card, Combatant self, Combatant target)
+        {
+            State = state; Card = card; Self = self; Target = target;
+        }
+
+        public IEnumerable<Combatant> LivingEnemies => State.LivingEnemies;
+    }
+
+    /// <summary>
+    /// One line of card behaviour, e.g. "DealDamage 6 Fire". Serialized with [SerializeReference],
+    /// so every subclass must be [Serializable] with a parameterless constructor.
+    /// Steps enqueue GameActions; they don't change HP or statuses themselves.
+    /// </summary>
+    [Serializable]
+    public abstract class EffectStep
+    {
+        public abstract void Apply(EffectContext ctx);
+
+        protected static void Hit(EffectContext ctx, Combatant target, int amount, string element)
+        {
+            if (target == null || target.IsDead) return;
+            ctx.State.Enqueue(new DamageAction(ctx.Self, target, amount, element) { OnResolved = lost => ctx.DamageDealt += lost });
+        }
+
+        protected static void HitAll(EffectContext ctx, int amount, string element)
+        {
+            foreach (var e in ctx.LivingEnemies.ToList()) Hit(ctx, e, amount, element);
+        }
+    }
+
+    /// <summary>Steps that change what the card costs while it sits in hand.</summary>
+    public interface ICostRule
+    {
+        int ModifyCost(CombatState state, int cost);
+    }
+
+    /// <summary>
+    /// A step the parser did not recognise. Kept (not dropped) so the text survives a re-import,
+    /// and warns when played so missing rules are easy to spot in playtests.
+    /// </summary>
+    [Serializable]
+    public sealed class UnknownStep : EffectStep
+    {
+        public string Raw;
+        public UnknownStep() { }
+        public UnknownStep(string raw) { Raw = raw; }
+
+        public override void Apply(EffectContext ctx) =>
+            UnityEngine.Debug.LogWarning($"[{ctx.Card?.Id}] effect step not built yet: {Raw}");
+    }
+}

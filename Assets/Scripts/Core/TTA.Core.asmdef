@@ -1,0 +1,6 @@
+{
+    "name": "TTA.Core",
+    "rootNamespace": "TTA",
+    "references": [],
+    "autoReferenced": true
+}

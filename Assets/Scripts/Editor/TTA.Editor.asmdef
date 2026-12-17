@@ -1,0 +1,9 @@
+{
+    "name": "TTA.Editor",
+    "rootNamespace": "TTA.EditorTools",
+    "references": ["TTA.Core"],
+    "includePlatforms": ["Editor"],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "autoReferenced": true
+}

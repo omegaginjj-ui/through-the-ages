@@ -1,0 +1,34 @@
+# Through the Ages
+
+Unity roguelike deckbuilder. Four heroes (Lyra, Glitch, Rook, Theo) dive through eras.
+
+## Open the project
+1. Install **Unity 6.7 LTS** with Unity Hub.
+2. In Unity Hub: **Add → Add project from disk** and pick this folder. Unity creates `ProjectSettings/` and `Packages/` on first open; commit them.
+3. In Package Manager add: Universal RP (2D Renderer), 2D Animation, Input System, Addressables, Localization, Test Framework, Newtonsoft Json (`com.unity.nuget.newtonsoft-json`).
+
+## Layout
+- `Assets/Scripts/Core/Cards` — card data (`CardDefinition`), runtime `CardInstance`.
+- `Assets/Scripts/Core/Effects` — effect steps a card is built from.
+- `Assets/Scripts/Core/Combat` — the action queue every effect goes through.
+- `Assets/Scripts/Core/Run` — seeded random streams.
+- `Assets/Scripts/Editor` — the card sheet importer (Google Sheet → card assets).
+- `Assets/Tests/EditMode` — rules tests that run without a scene.
+
+## Cards
+Cards are written in the shared Google Sheet (one tab per hero). In Sheets use **File → Download → CSV** on a hero tab, then in Unity **Tools → Through the Ages → Import Card CSV...**. Cards land in `Assets/Content/Heroes/<Hero>/Cards/<id>.asset`. Re-importing updates them in place; cards removed or renamed in the sheet are listed in the Console so you can delete the old asset.
+
+The `effects` column is `Step args; Step args`. A prefix with a colon wraps the next step only: `Repeat 3: DealDamageRandom 4 Fire`, `IfStatus Burn: ApplyStatus Burn 2`, `OnTurnStart: AddPip Fire 1`. `ByHighestPip: Fire=... | Water=...` picks a branch. Steps the code doesn't know yet are kept and warn in the Console when played. Not built yet: `RetainGuard`, `SetGuardDecay`, and the reaction steps (`OnReaction`, `DrawPerReaction`, `NextCardAllReactions`).
+
+Cards never upgrade from plays (no mastery). Mutations fuse cards at runtime (`CardInstance.Mutate`).
+
+## Audio (FMOD)
+FMOD for Unity is a free download from fmod.com (needs a free FMOD account), so it isn't in the repo yet. Download the Unity integration package for FMOD Studio 2.03, import it via **Assets → Import Package → Custom Package**, and point it at Audio's FMOD project. Code only fires events and sets parameters; Audio owns which sounds play.
+
+## Tests
+**Window → General → Test Runner → EditMode → Run All.** The rules code is plain C#, so the tests run without a scene.
+
+## Rules
+- Content is data; logic is plain C# and never depends on scenes.
+- Every random roll comes from a named seeded stream.
+- Free assets only (CC0 / free packs). Record each asset's licence in `Docs/ASSETS.md`.

@@ -1,0 +1,48 @@
+using System;
+using System.Collections.Generic;
+
+namespace TTA.Combat
+{
+    /// <summary>
+    /// Events that statuses, relics and powers listen to. Listeners enqueue actions;
+    /// they never change state directly, so ordering stays in the queue.
+    /// </summary>
+    public sealed class CombatHooks
+    {
+        public event Action<CombatState> TurnStarted;
+        public event Action<CombatState> TurnEnded;
+        public event Action<CombatState, Cards.CardInstance> CardPlayed;
+        public event Action<CombatState, Combatant, Combatant, int> DamageDealt;
+        public event Action<CombatState, Combatant, Combatant, string, int> StatusApplied;
+
+        public void RaiseTurnStarted(CombatState s) => TurnStarted?.Invoke(s);
+        public void RaiseTurnEnded(CombatState s) => TurnEnded?.Invoke(s);
+        public void RaiseCardPlayed(CombatState s, Cards.CardInstance c) => CardPlayed?.Invoke(s, c);
+        public void RaiseDamageDealt(CombatState s, Combatant src, Combatant dst, int amount) => DamageDealt?.Invoke(s, src, dst, amount);
+        public void RaiseStatusApplied(CombatState s, Combatant src, Combatant dst, string status, int stacks) => StatusApplied?.Invoke(s, src, dst, status, stacks);
+    }
+
+    /// <summary>
+    /// Ordered number modifiers (relics, statuses, difficulty). Each one gets the running value.
+    /// </summary>
+    public sealed class CombatModifiers
+    {
+        public delegate int DamageModifier(Combatant source, Combatant target, int amount);
+        public delegate int BlockModifier(Combatant target, int amount);
+
+        public readonly List<DamageModifier> Damage = new List<DamageModifier>();
+        public readonly List<BlockModifier> Block = new List<BlockModifier>();
+
+        public int ModifyDamage(Combatant source, Combatant target, int amount)
+        {
+            foreach (var m in Damage) amount = m(source, target, amount);
+            return Math.Max(0, amount);
+        }
+
+        public int ModifyBlock(Combatant target, int amount)
+        {
+            foreach (var m in Block) amount = m(target, amount);
+            return Math.Max(0, amount);
+        }
+    }
+}

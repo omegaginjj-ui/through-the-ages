@@ -1,0 +1,161 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.Linq;
+
+namespace TTA.Effects
+{
+    /// <summary>
+    /// Turns the sheet's effects text into steps.
+    ///   Steps are separated by ";".
+    ///   "Prefix args: Step" wraps the one step after the colon (Repeat 3:, IfStatus Burn:, IfPip Lightning 1:, On...:).
+    ///   "ByHighestPip: Fire=Step | Water=Step" picks a branch.
+    /// Unknown names become UnknownStep (kept, warned about) so the sheet can run ahead of the code.
+    /// </summary>
+    public static class EffectParser
+    {
+        public sealed class Result
+        {
+            public readonly List<EffectStep> Steps = new List<EffectStep>();
+            public readonly List<string> Warnings = new List<string>();
+        }
+
+        private delegate EffectStep Factory(Args a);
+
+        private static readonly Dictionary<string, Factory> Factories = new Dictionary<string, Factory>(StringComparer.OrdinalIgnoreCase)
+        {
+            ["DealDamage"] = a => new DealDamage { Amount = a.Int(0), Element = a.Str(1) },
+            ["DealDamageAll"] = a => new DealDamageAll { Amount = a.Int(0), Element = a.Str(1) },
+            ["DealDamageRandom"] = a => new DealDamageRandom { Amount = a.Int(0), Element = a.Str(1) },
+            ["DealDamageOthers"] = a => new DealDamageOthers { Amount = a.Int(0), Element = a.Str(1) },
+            ["DealDamageChain"] = a => new DealDamageChain { Amount = a.Int(0), Element = a.Str(1) },
+            ["DealDamageAllPerSpent"] = a => new DealDamageAllPerSpent { PerPip = a.Int(0), Element = a.Str(1) },
+            ["DealDamagePerConsumed"] = a => new DealDamagePerConsumed { PerStack = a.Int(0), Element = a.Str(1) },
+            ["DealDamagePerPip"] = a => new DealDamagePerPip { PipElement = a.Str(0), PerPip = a.Int(1), Element = a.Str(2) },
+            ["DealDamagePerCardsPlayed"] = a => new DealDamagePerCardsPlayed { PerCard = a.Int(0), Element = a.Str(1) },
+            ["DealDamageIfCardsPlayed"] = a => new DealDamageIfCardsPlayed { Base = a.Int(0), Boosted = a.Int(1), Threshold = a.Int(2), Element = a.Str(3) },
+            ["DealDamageAllFromGuard"] = a => new DealDamageAllFromGuard { Fraction = a.Float(0), Element = a.Str(1) },
+            ["ApplyStatus"] = a => new ApplyStatus { Status = a.Str(0), Stacks = a.Int(1, 1) },
+            ["ApplyStatusAll"] = a => new ApplyStatusAll { Status = a.Str(0), Stacks = a.Int(1, 1) },
+            ["ApplyStatusSelf"] = a => new ApplyStatusSelf { Status = a.Str(0), Stacks = a.Int(1, 1) },
+            ["MultiplyStatus"] = a => new MultiplyStatus { Status = a.Str(0), Factor = a.Int(1, 2) },
+            ["ConsumeStatus"] = a => new ConsumeStatus { Status = a.Str(0) },
+            ["AddStatusBonus"] = a => new AddStatusBonus { Status = a.Str(0), Bonus = a.Int(1, 1) },
+            ["GainGuard"] = a => new GainGuard { Amount = a.Int(0) },
+            ["GainGuardPerPip"] = a => new GainGuardPerPip { PipElement = a.Str(0), PerPip = a.Int(1, 1) },
+            ["GainGuardFromDamage"] = a => new GainGuardFromDamage { Fraction = a.Float(0) },
+            ["Draw"] = a => new Draw { Count = a.Int(0, 1) },
+            ["Heal"] = a => new Heal { Amount = a.Int(0) },
+            ["GainEnergyNextTurn"] = a => new GainEnergyNextTurn { Amount = a.Int(0, 1) },
+            ["DiscountNext"] = a => new DiscountNext { Tag = a.Str(0), Amount = a.Int(1, 1) },
+            ["AddPip"] = a => new AddPip { Element = a.Str(0), Amount = a.Int(1, 1) },
+            ["SpendPips"] = a => new SpendPips { Element = a.Str(0) ?? "Any" },
+            ["PreventFade"] = a => new PreventFade { Element = a.Str(0) },
+            ["PreventFadePermanent"] = a => new PreventFadePermanent { Element = a.Str(0) },
+            ["CostReducePerPip"] = a => new CostReducePerPip { Element = a.Str(0), PerPip = a.Int(1, 1) },
+            ["CostZeroIfPips"] = a => new CostZeroIfPips { Element = a.Str(0), AtLeast = a.Int(1, 1) },
+        };
+
+        private static readonly Dictionary<string, TriggerKind> Triggers = new Dictionary<string, TriggerKind>(StringComparer.OrdinalIgnoreCase)
+        {
+            ["OnTurnStart"] = TriggerKind.TurnStart,
+            ["OnTurnEnd"] = TriggerKind.TurnEnd,
+            ["OnPlayCard"] = TriggerKind.PlayCard,
+            ["OnPlayCost0"] = TriggerKind.PlayCost0,
+            ["OnApplyStatus"] = TriggerKind.ApplyStatus,
+        };
+
+        /// <summary>Names the parser builds, for the sheet's How to use tab and for tests.</summary>
+        public static IEnumerable<string> KnownNames =>
+            Factories.Keys.Concat(Triggers.Keys).Concat(new[] { "Repeat", "IfStatus", "IfPip", "ByHighestPip" });
+
+        public static Result Parse(string text)
+        {
+            var result = new Result();
+            if (string.IsNullOrWhiteSpace(text)) return result;
+            foreach (var part in text.Split(';'))
+            {
+                var s = part.Trim();
+                if (s.Length == 0) continue;
+                result.Steps.Add(ParseStep(s, result.Warnings));
+            }
+            return result;
+        }
+
+        private static EffectStep ParseStep(string s, List<string> warnings)
+        {
+            int colon = s.IndexOf(':');
+            if (colon >= 0)
+            {
+                var head = new Args(s.Substring(0, colon));
+                var rest = s.Substring(colon + 1).Trim();
+                switch (head.Name)
+                {
+                    case "Repeat": return new Repeat { Times = head.Int(0, 2), Step = ParseStep(rest, warnings) };
+                    case "IfStatus": return new IfStatus { Status = head.Str(0), Step = ParseStep(rest, warnings) };
+                    case "IfPip": return new IfPip { Element = head.Str(0), AtLeast = head.Int(1, 1), Step = ParseStep(rest, warnings) };
+                    case "ByHighestPip": return ParseBranches(rest, warnings);
+                }
+                if (Triggers.TryGetValue(head.Name, out var kind))
+                    return new OnTrigger { When = kind, Status = head.Str(0), Step = ParseStep(rest, warnings) };
+                return Unknown(s, warnings);
+            }
+
+            var args = new Args(s);
+            if (!Factories.TryGetValue(args.Name, out var factory)) return Unknown(s, warnings);
+            try { return factory(args); }
+            catch (FormatException) { warnings.Add($"Bad numbers in \"{s}\""); return new UnknownStep(s); }
+        }
+
+        private static EffectStep ParseBranches(string rest, List<string> warnings)
+        {
+            var step = new ByHighestPip();
+            foreach (var branch in rest.Split('|'))
+            {
+                int eq = branch.IndexOf('=');
+                if (eq < 0) { warnings.Add($"ByHighestPip branch without '=': \"{branch.Trim()}\""); continue; }
+                step.Branches.Add(new ByHighestPip.Branch
+                {
+                    Element = branch.Substring(0, eq).Trim(),
+                    Step = ParseStep(branch.Substring(eq + 1).Trim(), warnings),
+                });
+            }
+            return step;
+        }
+
+        private static EffectStep Unknown(string s, List<string> warnings)
+        {
+            warnings.Add($"Not built yet: \"{s}\"");
+            return new UnknownStep(s);
+        }
+
+        private sealed class Args
+        {
+            public readonly string Name;
+            private readonly string[] values;
+
+            public Args(string text)
+            {
+                var parts = text.Trim().Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries);
+                Name = parts.Length > 0 ? parts[0] : "";
+                values = parts.Skip(1).ToArray();
+            }
+
+            public string Str(int i) => i < values.Length ? values[i] : null;
+
+            public int Int(int i, int fallback = 0)
+            {
+                var v = Str(i);
+                if (v == null) return fallback;
+                if (v.Equals("all", StringComparison.OrdinalIgnoreCase)) return int.MaxValue;
+                return int.Parse(v, CultureInfo.InvariantCulture);
+            }
+
+            public float Float(int i, float fallback = 0f)
+            {
+                var v = Str(i);
+                return v == null ? fallback : float.Parse(v, CultureInfo.InvariantCulture);
+            }
+        }
+    }
+}
