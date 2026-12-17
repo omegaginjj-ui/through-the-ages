@@ -42,10 +42,12 @@ namespace TTA.EditorTools
             sandbox.Hero = hero.ToLowerInvariant();
             sandbox.Deck = deck;
             sandbox.Ultimates = cards.Where(c => c.Rarity == CardRarity.Ultimate).ToList();
+            sandbox.EnemyLibrary = EnemyCsvImporter.LoadAll();
 
             if (!AssetDatabase.IsValidFolder("Assets/Scenes")) AssetDatabase.CreateFolder("Assets", "Scenes");
             EditorSceneManager.SaveScene(scene, $"Assets/Scenes/CombatSandbox_{hero}.unity");
-            Debug.Log($"Combat sandbox for {hero}: {deck.Count} starter cards. Press Play.");
+            Debug.Log($"Combat sandbox for {hero}: {deck.Count} starter cards, {sandbox.EnemyLibrary.Count} sheet enemies" +
+                      (sandbox.EnemyLibrary.Count == 0 ? " (import the Enemies tab to fight them; using placeholders)" : "") + ". Press Play.");
         }
     }
 }

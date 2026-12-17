@@ -4,9 +4,12 @@ using System.Linq;
 
 namespace TTA.Combat
 {
-    public enum IntentKind { Attack, Block, Buff, Debuff }
+    public enum IntentKind { Attack, Block, Buff, Debuff, Steps }
 
-    /// <summary>One thing an enemy can do on its turn, shown to the player in advance.</summary>
+    /// <summary>
+    /// One thing an enemy can do on its turn, shown to the player in advance. Sheet enemies use Name + Steps
+    /// ("Thornlash: Attack 7"); the older Kind/Amount form is kept for quick test enemies.
+    /// </summary>
     [Serializable]
     public sealed class Intent
     {
@@ -14,18 +17,45 @@ namespace TTA.Combat
         public int Amount;
         public int Times = 1;
         public string Status;
+        public string Name;
+        /// <summary>Shown this many turns before it fires (warning cue).</summary>
+        public int Telegraph;
+        [UnityEngine.SerializeReference] public List<EnemyStep> Steps = new List<EnemyStep>();
+
+        public bool UsesSteps => Steps != null && Steps.Count > 0;
+
+        public string Show(CombatState s, Combatant self)
+        {
+            if (UsesSteps) return $"{Name}: {string.Join(" + ", Steps.Select(x => x.Show(s, self)))}";
+            return ToString();
+        }
 
         public override string ToString() =>
+            UsesSteps ? Name :
             Kind == IntentKind.Attack ? (Times > 1 ? $"Attack {Amount}x{Times}" : $"Attack {Amount}") : $"{Kind} {Status} {Amount}".Replace("  ", " ");
     }
 
-    /// <summary>An enemy's move list. Loop goes in order; otherwise picks at random (no immediate repeat).</summary>
+    /// <summary>
+    /// An enemy's move list. Loop goes in order (optionally from a random start); otherwise picks at random
+    /// with no immediate repeat. Moves are planned ahead with the brain's own random stream, so the screen
+    /// can show telegraphed moves early without changing the fight's other rolls.
+    /// </summary>
     public sealed class EnemyBrain
     {
         public readonly List<Intent> Moves;
         public readonly bool Loop;
-        public Intent Next { get; private set; }
+        public bool RandomStart;
+        /// <summary>Phase 2 (at half HP): a one-off move, then these join the cycle.</summary>
+        public Intent Phase2Move;
+        public List<Intent> Phase2Adds = new List<Intent>();
+        public bool Phase2Done;
+
+        private readonly List<Intent> plan = new List<Intent>();
+        private Run.SeededRandom own;
         private int index = -1;
+        private Intent overrideNext;
+
+        public Intent Next => overrideNext ?? (plan.Count > 0 ? plan[0] : null);
 
         public EnemyBrain(IEnumerable<Intent> moves, bool loop = true)
         {
@@ -33,16 +63,44 @@ namespace TTA.Combat
             Loop = loop;
         }
 
+        /// <summary>The move k turns ahead (0 = next). Used for Telegraph warnings.</summary>
+        public Intent Peek(int k)
+        {
+            while (plan.Count <= k && Moves.Count > 0) plan.Add(Roll());
+            return k < plan.Count ? plan[k] : null;
+        }
+
+        /// <summary>Replaces the next move once (phase 2, the Choir's Crescendo).</summary>
+        public void Override(Intent intent) => overrideNext = intent;
+
         public void ChooseNext(Run.SeededRandom rng)
         {
-            if (Moves.Count == 0) { Next = null; return; }
-            if (Loop || Moves.Count == 1) index = (index + 1) % Moves.Count;
-            else
+            if (own == null)
             {
-                int pick = rng.Range(0, Moves.Count - 1);
-                index = pick >= index && index >= 0 ? pick + 1 : pick;
+                own = new Run.SeededRandom(rng.NextULong());
+                if (RandomStart && Moves.Count > 0) index = own.Range(0, Moves.Count) - 1;
             }
-            Next = Moves[index];
+            else if (overrideNext != null) overrideNext = null;
+            else if (plan.Count > 0) plan.RemoveAt(0);
+            Peek(0);
+        }
+
+        public void EnterPhase2()
+        {
+            if (Phase2Done) return;
+            Phase2Done = true;
+            Moves.AddRange(Phase2Adds);
+            plan.Clear();
+            if (Phase2Move != null) overrideNext = Phase2Move;
+            Peek(0);
+        }
+
+        private Intent Roll()
+        {
+            if (Loop || Moves.Count == 1) { index = (index + 1) % Moves.Count; return Moves[index]; }
+            int pick = own.Range(0, Moves.Count - 1);
+            index = pick >= index && index >= 0 ? pick + 1 : pick;
+            return Moves[index];
         }
     }
 

@@ -72,6 +72,7 @@ namespace TTA.Effects
                     if (s.NextAttackAddsHpLost) { amount += s.HpLostThisTurn; s.NextAttackAddsHpLost = false; }
                     amount += s.NextAttackBonus; s.NextAttackBonus = 0;
                 }
+                if (s.Player.GetStatus(CombatState.Sapped) > 0) amount = (int)Math.Floor(amount * 0.75);   // Sapped: attacks deal 25% less
             }
             ctx.Hits++;
             s.Enqueue(new DamageAction(ctx.Self, target, amount, element) { OnResolved = lost => ctx.DamageDealt += lost });

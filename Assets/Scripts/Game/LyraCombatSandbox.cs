@@ -3,6 +3,7 @@ using System.Linq;
 using System.Text;
 using TTA.Cards;
 using TTA.Combat;
+using TTA.Enemies;
 using TTA.Run;
 using UnityEngine;
 
@@ -23,6 +24,9 @@ namespace TTA.Game
         [Tooltip("Glitch only: her generated ultimates")]
         public List<CardDefinition> Ultimates = new List<CardDefinition>();
         public ulong Seed = 1;
+        [Tooltip("Imported Enemies tab. Empty = the old placeholder Hollow enemies.")]
+        public List<EnemyDefinition> EnemyLibrary = new List<EnemyDefinition>();
+        [Range(1, 3)] public int Act = 1;
 
         private CombatState state;
         private CardInstance selected;
@@ -30,24 +34,51 @@ namespace TTA.Game
         private Vector2 logScroll;
         private int seen;
         private readonly List<string> log = new List<string>();
+        private Vector2 pickScroll;
+        private bool UseSheet => EnemyLibrary.Any(d => d != null);
 
-        private void Start() => NewFight(TestEnemies.Encounters.Keys.First());
+        private IEnumerable<string> EncounterNames => UseSheet
+            ? EncounterBook.All.Select(g => g.Name)
+            : TestEnemies.Encounters.Keys;
+
+        private void Start() => NewFight(EncounterNames.First());
 
         private void NewFight(string name)
         {
             encounter = name;
             int uid = 1;
             var cards = Deck.Where(d => d != null).Select(d => new CardInstance(uid++, d)).ToList();
-            var specs = TestEnemies.Encounters[name];
-            var foes = specs.Select((s, i) => new Combatant(specs.Count(x => x.Id == s.Id) > 1 ? $"{s.Id} {i + 1}" : s.Id, s.Hp)).ToList();
-            state = new CombatState(new Combatant(Hero, PlayerHp), foes, cards, new RunRandom(Seed));
-            state.SetupHero(Hero, Ultimates);
-            for (int i = 0; i < foes.Count; i++) state.SetBrain(foes[i], new EnemyBrain(specs[i].Moves, specs[i].Loop));
-            // Strength (Brute's buff) adds to that enemy's attacks.
-            state.Modifiers.Damage.Add((src, dst, amount) => src != null && src != state.Player ? amount + src.GetStatus("Strength") : amount);
             selected = null; log.Clear(); seen = 0;
+            if (UseSheet)
+            {
+                state = new CombatState(new Combatant(Hero, PlayerHp), new List<Combatant>(), cards, new RunRandom(Seed));
+                state.Roster.Act = Act;
+                state.Roster.AddToLibrary(EnemyLibrary);
+                state.SetupHero(Hero, Ultimates);
+                foreach (var m in EncounterBook.Spawn(state, EncounterBook.Find(name))) log.Add($"<color=#ff6666>Not imported: {m}</color>");
+                foreach (var w in state.Roster.Warnings) log.Add($"<color=#ffaa55>{w}</color>");
+            }
+            else
+            {
+                var specs = TestEnemies.Encounters[name];
+                var foes = specs.Select((s, i) => new Combatant(specs.Count(x => x.Id == s.Id) > 1 ? $"{s.Id} {i + 1}" : s.Id, s.Hp)).ToList();
+                state = new CombatState(new Combatant(Hero, PlayerHp), foes, cards, new RunRandom(Seed));
+                state.SetupHero(Hero, Ultimates);
+                for (int i = 0; i < foes.Count; i++) state.SetBrain(foes[i], new EnemyBrain(specs[i].Moves, specs[i].Loop));
+            }
             state.StartPlayerTurn();
             Pull();
+        }
+
+        private string IntentText(Combatant e)
+        {
+            var i = state.IntentOf(e);
+            if (i == null) return "—";
+            var text = i.UsesSteps ? i.Show(state, e) : i.ToString();
+            if (state.Brains.TryGetValue(e, out var b))
+                for (int k = 1; k <= 2; k++)
+                    if (b.Peek(k) is Intent t && t.Telegraph >= k) text += $"\n<color=#ff4444>WARNING: {t.Name} in {k + 1} turns</color>";
+            return text;
         }
 
         private void Pull()
@@ -71,6 +102,8 @@ namespace TTA.Game
                 case CombatEventKind.TurnStart: return $"<color=#88ccff>— Turn {e.Amount} —</color>";
                 case CombatEventKind.Intent: return $"{e.Source}: {e.Detail}";
                 case CombatEventKind.Death: return $"  <color=#ff6666>{e.Target} falls</color>";
+                case CombatEventKind.Telegraph: return $"<color=#ff4444>{e.Source} is preparing {e.Detail} ({e.Amount + 1} turns)</color>";
+                case CombatEventKind.Status: return $"  {e.Target}: {e.Detail} {e.Amount}";
                 default: return "  " + e;
             }
         }
@@ -78,7 +111,7 @@ namespace TTA.Game
         private void PlayOn(Combatant target)
         {
             if (selected == null) return;
-            if (!state.PlayCard(selected, target)) log.Add("Not enough energy.");
+            if (!state.PlayCard(selected, target)) log.Add(StatusCards.IsUnplayable(selected) ? "That card can't be played." : "Not enough energy.");
             selected = null;
             Pull();
         }
@@ -89,13 +122,20 @@ namespace TTA.Game
             GUI.skin.label.richText = true;
             float w = Screen.width, h = Screen.height;
 
-            // Top bar: encounter picker, seed, restart.
-            GUILayout.BeginArea(new Rect(10, 10, w - 20, 30));
+            // Top bar: encounter picker (scrolls sideways), act, seed, restart.
+            GUILayout.BeginArea(new Rect(10, 10, w - 20, 36));
             GUILayout.BeginHorizontal();
-            foreach (var name in TestEnemies.Encounters.Keys)
-                if (GUILayout.Button(name == encounter ? $"[{name}]" : name, GUILayout.Width(140))) NewFight(name);
-            GUILayout.Label($"Seed {Seed}", GUILayout.Width(80));
-            if (GUILayout.Button("New seed", GUILayout.Width(90))) { Seed++; NewFight(encounter); }
+            if (UseSheet)
+                for (int a = 1; a <= 3; a++)
+                    if (GUILayout.Button(a == Act ? $"[Act {a}]" : $"Act {a}", GUILayout.Width(60))) { Act = a; NewFight(encounter); }
+            GUILayout.Label($"Seed {Seed}", GUILayout.Width(70));
+            if (GUILayout.Button("New seed", GUILayout.Width(80))) { Seed++; NewFight(encounter); }
+            pickScroll = GUILayout.BeginScrollView(pickScroll, GUILayout.Height(36));
+            GUILayout.BeginHorizontal();
+            foreach (var name in EncounterNames.ToList())
+                if (GUILayout.Button(name == encounter ? $"[{name}]" : name, GUILayout.ExpandWidth(false))) NewFight(name);
+            GUILayout.EndHorizontal();
+            GUILayout.EndScrollView();
             GUILayout.EndHorizontal();
             GUILayout.EndArea();
 
@@ -106,13 +146,15 @@ namespace TTA.Game
             {
                 var e = enemies[i];
                 var r = new Rect(10 + i * ew, 50, ew - 10, 170);
+                if (!e.IsDead && state.Roster.Minions.Contains(e)) GUI.color = new Color(0.8f, 0.8f, 1f);
                 GUI.Box(r, "");
+                GUI.color = Color.white;
                 GUILayout.BeginArea(new Rect(r.x + 8, r.y + 6, r.width - 16, r.height - 12));
                 GUILayout.Label($"<b>{e.Id}</b>");
                 GUILayout.Label(e.IsDead ? "<color=#ff6666>Defeated</color>" : $"HP {e.Hp}/{e.MaxHp}   Guard {e.Block}");
                 if (!e.IsDead)
                 {
-                    GUILayout.Label($"Intent: <color=#ff9966>{state.IntentOf(e)}</color>");
+                    GUILayout.Label($"Intent: <color=#ff9966>{IntentText(e)}</color>");
                     GUILayout.Label(Statuses(e));
                     bool needsTarget = selected != null && selected.Definition.Target == CardTarget.One;
                     if (needsTarget && GUILayout.Button("Target")) PlayOn(e);

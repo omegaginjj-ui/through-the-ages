@@ -24,6 +24,11 @@ namespace TTA.Combat
         public readonly ReactionRules Reactions = new ReactionRules();
         /// <summary>Enemy move lists. An enemy without one does nothing on its turn.</summary>
         public readonly Dictionary<Combatant, EnemyBrain> Brains = new Dictionary<Combatant, EnemyBrain>();
+        /// <summary>Sheet enemies: act scaling, names, helpers, hand-coded passives.</summary>
+        public readonly EnemyRoster Roster = new EnemyRoster();
+
+        // Player debuffs from enemies (How to use rows 65-71).
+        public const string Sapped = "Sapped", Exposed = "Exposed", Rooted = "Rooted";
 
         // Glitch
         public readonly HackQueue Hacks = new HackQueue();
@@ -82,6 +87,10 @@ namespace TTA.Combat
             CombatRng = rng.Stream(RunRandom.Combat);
             Deck = new DeckPiles(deck, ShuffleRng);
             ReactionRules.Install(Modifiers);
+            // Enemy Strength: +N to each enemy hit, before any multiplier.
+            Modifiers.Damage.Add((src, dst, amount) => src != null && src != Player && dst == Player ? amount + src.GetStatus("Strength") : amount);
+            // Exposed: the player takes 50% more damage from enemies.
+            Modifiers.Damage.Add((src, dst, amount) => dst == Player && src != null && src != Player && Player.GetStatus(Exposed) > 0 ? (int)Math.Floor(amount * 1.5) : amount);
             Modifiers.Damage.Add((src, dst, amount) => dst == Player ? Math.Max(0, amount - DamageReduction) : amount);
             Modifiers.Damage.Add((src, dst, amount) => dst != null && dst.GetStatus("Vulnerable") > 0 ? amount * 2 : amount);
             Modifiers.Block.Add((dst, amount) => dst == Player ? amount + GuardBonus + Installs.GuardBonus + (Divinity.Ascended ? DivinityTrack.AscendGuardBonus : 0) : amount);
@@ -130,8 +139,10 @@ namespace TTA.Combat
 
         public Intent IntentOf(Combatant enemy) => Brains.TryGetValue(enemy, out var b) ? b.Next : null;
 
-        public bool IsOver => Player.IsDead || Enemies.All(e => e.IsDead);
-        public bool Won => !Player.IsDead && Enemies.All(e => e.IsDead);
+        /// <summary>Helpers (chains, drones, escorts) don't keep a fight going; an enemy waiting to Resurface does.</summary>
+        public bool EnemiesBeaten => Enemies.All(e => e.IsDead || Roster.Minions.Contains(e)) && Roster.PendingRevive.Count == 0;
+        public bool IsOver => Player.IsDead || EnemiesBeaten;
+        public bool Won => !Player.IsDead && EnemiesBeaten;
         public IEnumerable<Combatant> LivingEnemies => Enemies.Where(e => !e.IsDead);
 
         public void Log(CombatEvent e) => Events.Add(e);
@@ -169,7 +180,8 @@ namespace TTA.Combat
             Hacks.TickTurnStart(this);
             Divinity.TurnStart(this);
             Hooks.RaiseTurnStarted(this);
-            Enqueue(new DrawAction(HandSize));
+            Roster.OnPlayerTurnStart(this);
+            Enqueue(new DrawAction(Player.GetStatus(Rooted) > 0 ? HandSize - 1 : HandSize));
             Queue.ResolveAll(this);
         }
 
@@ -185,6 +197,14 @@ namespace TTA.Combat
             Divinity.TurnEnd(this);
             Pips.FadeOldest();
             Psycho.EndOfTurnRoll(this);
+            // Ash: 2 damage for each one still in hand, then it's gone.
+            foreach (var ash in Deck.Hand.Where(c => c.Definition.Id == StatusCards.AshId).ToList())
+            {
+                Enqueue(new DamageAction(null, Player, StatusCards.AshDamage));
+                Queue.ResolveAll(this);
+                Deck.Hand.Remove(ash);
+                Deck.Exhaust.Add(ash);
+            }
             Deck.DiscardHand();
             Log(new CombatEvent(CombatEventKind.TurnEnd, Player.Id, Player.Id, Turn));
             EnemyTurn();
@@ -196,6 +216,9 @@ namespace TTA.Combat
         /// </summary>
         public void EnemyTurn()
         {
+            // Debuffs applied during this enemy turn last through the player's next turn.
+            var debuffsHeld = new[] { Sapped, Exposed, Rooted }.Where(d => Player.GetStatus(d) > 0).ToList();
+
             foreach (var enemy in LivingEnemies.ToList())
             {
                 int burn = enemy.GetStatus(ReactionRules.Burn);
@@ -205,12 +228,25 @@ namespace TTA.Combat
                 enemy.AddStatus(ReactionRules.Burn, -1);
             }
 
-            foreach (var enemy in LivingEnemies.ToList())
+            Roster.OnEnemyTurnStart(this);
+            foreach (var enemy in Roster.OrderForTurn(this))
             {
                 if (IsOver) return;
+                if (enemy.IsDead) continue;
                 enemy.ClearBlock();
                 var intent = IntentOf(enemy);
                 if (intent == null) continue;
+                if (intent.UsesSteps)
+                {
+                    Log(new CombatEvent(CombatEventKind.Intent, enemy.Id, Player.Id, 0, intent.Show(this, enemy)));
+                    foreach (var step in intent.Steps)
+                    {
+                        step?.Apply(this, enemy);
+                        Queue.ResolveAll(this);
+                        if (IsOver || enemy.IsDead) break;
+                    }
+                    continue;
+                }
                 Log(new CombatEvent(CombatEventKind.Intent, enemy.Id, Player.Id, intent.Amount, intent.ToString()));
                 switch (intent.Kind)
                 {
@@ -223,6 +259,7 @@ namespace TTA.Combat
                 }
                 Queue.ResolveAll(this);
             }
+            if (Player.IsDead) return;
 
             foreach (var enemy in LivingEnemies.ToList())
             {
@@ -230,6 +267,8 @@ namespace TTA.Combat
                     if (enemy.GetStatus(timed) > 0) enemy.AddStatus(timed, -1);
                 if (Brains.TryGetValue(enemy, out var brain)) brain.ChooseNext(CombatRng);
             }
+            Roster.OnEnemyTurnEnd(this);
+            foreach (var d in debuffsHeld) Player.AddStatus(d, -1);
             foreach (var check in RoundEndChecks.ToList()) check();
             RoundEndChecks.Clear();
             Queue.ResolveAll(this);
@@ -239,11 +278,16 @@ namespace TTA.Combat
         public bool PlayCard(CardInstance card, Combatant target)
         {
             int cost = card.CurrentCost(this);
-            if (!Deck.Hand.Contains(card) || cost > Energy) return false;
+            if (!Deck.Hand.Contains(card) || cost > Energy || StatusCards.IsUnplayable(card)) return false;
             Energy -= cost;
             Deck.Hand.Remove(card);
             CardsPlayedThisTurn++;
             Log(new CombatEvent(CombatEventKind.CardPlayed, Player.Id, target?.Id, cost, card.Id));
+            if (Roster.Counters(this, card))
+            {
+                Deck.Discard.Add(card);                 // countered: paid for, no effects
+                return true;
+            }
 
             card.UseDiscount(this);
             Reactions.ThisCard = 0;

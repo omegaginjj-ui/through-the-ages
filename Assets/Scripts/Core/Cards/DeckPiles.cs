@@ -10,6 +10,8 @@ namespace TTA.Cards
         public readonly List<CardInstance> Hand = new List<CardInstance>();
         public readonly List<CardInstance> Discard = new List<CardInstance>();
         public readonly List<CardInstance> Exhaust = new List<CardInstance>();
+        /// <summary>Taken out for this fight by The Static's Erase.</summary>
+        public readonly List<CardInstance> Erased = new List<CardInstance>();
 
         public DeckPiles(IEnumerable<CardInstance> deck, SeededRandom shuffleRng)
         {

@@ -18,6 +18,8 @@ Unity roguelike deckbuilder. Four heroes (Lyra, Glitch, Rook, Theo) dive through
 ## Cards
 Cards are written in the shared Google Sheet (one tab per hero). In Sheets use **File → Download → CSV** on a hero tab, then in Unity **Tools → Through the Ages → Import Card CSV...**. Cards land in `Assets/Content/Heroes/<Hero>/Cards/<id>.asset`. Re-importing updates them in place; cards removed or renamed in the sheet are listed in the Console so you can delete the old asset.
 
+Enemies use the same menu: download the **Enemies** tab as CSV and import it. The importer spots the `intents` column and writes `Assets/Content/Enemies/<Era>/<id>.asset`. Fights (encounters) are listed in `Core/Enemies/EncounterBook.cs`; enemy passives are hand-coded in `Core/Combat/EnemyRoster.cs`, and the Console warns about any passive that isn't built yet.
+
 The `effects` column is `Step args; Step args`. A prefix with a colon wraps the next step only: `Repeat 3: DealDamageRandom 4 Fire`, `IfStatus Burn: ApplyStatus Burn 2`, `OnTurnStart: AddPip Fire 1`. `ByHighestPip: Fire=... | Water=... | None=...` picks a branch. `A + B` runs two steps as one (inside `Repeat`, a random hit and its status land on the same enemy). Steps the code doesn't know yet are kept and warn in the Console when played. All 243 cards of the four heroes parse.
 
 ## Glitch
@@ -37,8 +39,8 @@ Marks (Fire = Burn, Water = Soaked, Earth = Grounded, Lightning = Charged) come 
 Cards never upgrade from plays (no mastery). Rarity: starter, common, uncommon, rare, legendary (full art), ultimate (Glitch). The `starter` column takes yes or a copy count (e.g. 4). `sound_verb` is Audio's sound family. Mutations fuse cards at runtime (`CardInstance.Mutate`).
 
 ## Play a test fight (greybox)
-1. Import the hero's tab (see Cards above).
-2. **Tools → Through the Ages → Open Lyra Combat Sandbox** (Glitch, Rook and Theo too). It builds `Assets/Scenes/CombatSandbox_<Hero>.unity` with the hero's starter deck.
+1. Import the hero's tab and the Enemies tab (see Cards above).
+2. **Tools → Through the Ages → Open Lyra Combat Sandbox** (Glitch, Rook and Theo too). It builds `Assets/Scenes/CombatSandbox_<Hero>.unity` with the hero's starter deck and every imported enemy. Pick a fight and an act (1-3) along the top bar. Without the Enemies tab imported it falls back to placeholder enemies.
 3. Press **Play**. Click a card; if it needs a target and there are several enemies, click **Target** under one. **End turn** runs the enemy turn. The top bar switches encounters and seeds.
 
 The screen is a plain debug UI for testing rules; the enemies are placeholders until Game Design's enemy sheet exists.

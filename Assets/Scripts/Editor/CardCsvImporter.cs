@@ -19,7 +19,7 @@ namespace TTA.EditorTools
     {
         private const string Root = "Assets/Content/Heroes";
 
-        [MenuItem("Tools/Through the Ages/Import Card CSV...")]
+        [MenuItem("Tools/Through the Ages/Import Card CSV...")]   // hero tabs and the Enemies tab
         public static void ImportFromMenu()
         {
             var path = EditorUtility.OpenFilePanel("Card sheet tab (CSV)", "", "csv");
@@ -34,6 +34,7 @@ namespace TTA.EditorTools
             if (rows.Count < 2) return "Card import: no rows.";
 
             var header = rows[0].Select(h => h.Trim().ToLowerInvariant()).ToList();
+            if (EnemyCsvImporter.LooksLikeEnemies(header)) return EnemyCsvImporter.Import(csvText);
             int Col(string name) => header.IndexOf(name);
             string Get(List<string> r, string name) { int i = Col(name); return i >= 0 && i < r.Count ? r[i].Trim() : ""; }
 
