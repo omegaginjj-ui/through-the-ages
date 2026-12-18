@@ -1,0 +1,12 @@
+id,name,era,text,choices
+ev.keepers_whisper,The Keeper's Whisper,any,The fountain's Keeper speaks through a puddle of still water.,Listen: HealPct 20 | Ask about the Hollowing: Relic random; MaxHp -8
+ev.tangled_memory,Tangled Memory,any,Another age bleeds through: a moment from a hero who isn't you.,Grasp it: CardOtherHero random | Let it go: Gold +30
+ev.hollow_rift,Hollow Rift,any,A crack of violet-black ink hangs in the air. Something valuable glints inside.,Reach in: Card rare; AddCard Ink curse | Seal it: Hp -6; Gold +40 | Walk away
+ev.wandering_peddler,Wandering Peddler,any,A traveller with a cart that seems to fit through every age.,Buy a mystery relic: Gold -100; Relic random | Sell a card: Remove 1; Gold +40 | Leave
+ev.fallen_hero,A Fallen Hero,any,Another hero's gear lies beside a dry fountain stone.,Take the gear: Relic uncommon; Hp -10 | Bury them: Heal 10; Remove 1
+ev.echoing_duel,Echoing Duel,any,Your own shadow steps out and raises its weapon.,Refuse: MaxHp -5
+ev.ink_spring,Ink Spring,any,A spring of black water whispers that it can make you stronger.,Drink: Duplicate 1; AddCard Ink curse | Refuse
+ev.lost_child,The Lost Child,any,A child from no age you know asks for help getting home.,Escort them: SkipNextCardReward; RelicAtNextRest uncommon | Point the way: Gold +15
+ev.drowned_bell,The Drowned Bell,Elemental Age,A bell under the water rings with a dead mage's warning.,Listen: Heal 10; RevealBoss | Ring it back: Fight ea.bell_wraith
+ev.shrine_of_rites,Shrine of Rites,Elemental Age,An old shrine offers a rite in trade for a card.,Trade: Remove 1; ChooseCard uncommon | Pray: Heal 15
+ev.lost_lesson,A Lost Lesson,Elemental Age,A library page remembers one of the old element rites.,Study: ChooseCard elite | Burn it for warmth: Heal 20

@@ -5,10 +5,10 @@ Unity roguelike deckbuilder. Four heroes (Lyra, Glitch, Rook, Theo) dive through
 ## Lyra alpha (play this first)
 
 Open the project in Unity 6000.7.1f1 and the **Lyra alpha** scene opens by itself (or **Tools → Through the Ages → Open Lyra Alpha**). Press **Play**.
-Six stops: three fights, an elite, a campfire, then the Drowned Titan. Lyra has 18 cards in this build; you pick 1 of 3 after each fight.
+A branching map: 3 roads (Safe, Main, Hollow) x 15 floors with fights, elites, events, shops, hot springs and a treasure floor, then one of the Elemental Age's two bosses. Lyra has 18 cards in this build. Map rules come from the sheet's Map tab; events from `Assets/Resources/Alpha/Data/Events.csv` (Events tab). Relics are not in this build yet.
 
 Swapping art, music and sounds: everything loads by file name from `Assets/Resources/Alpha/`.
-- Art: `Art/lyra_battle.png`, `Art/bg_elemental_battle.png`, `Art/bg_highspire_boss.png`, `Art/cards/<card>.png`, `Art/enemies/<enemy id>.png`, `Art/frames/frame_<tier>.png`, `Art/vfx/<element>_strike.png` (8-frame strips) and `Art/vfx/guard.png`.
+- Art: `Art/map_elemental.png`, `Art/map/node_<fight|elite|event|shop|rest|treasure|boss>.png`, `Art/shop_elemental.png`, `Art/rest_elemental.png`, `Art/events/<event id>.png`, `Art/lyra_battle.png`, `Art/bg_elemental_battle.png`, `Art/bg_highspire_boss.png`, `Art/cards/<card>.png`, `Art/enemies/<enemy id>.png`, `Art/frames/frame_<tier>.png`, `Art/vfx/<element>_strike.png` (8-frame strips) and `Art/vfx/guard.png`.
 - Audio: `Audio/music/*.ogg`, `Audio/sfx/card_<verb>_<element>.ogg` (falls back to `card_<verb>`), `reaction_<name>`, `hit_*`, `ui_*`, `victory`, `defeat`. Volumes come from `Audio/manifest.json`.
 Replace a file with one of the same name and press Play again. A missing file just shows a drawn placeholder or plays nothing.
 Art and Audio deliver to `/mnt/project-files/art/alpha-lyra/` and `/mnt/project-files/audio/alpha/`; `python3 Tools/sync_alpha_assets.py` copies them in.

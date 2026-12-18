@@ -18,7 +18,7 @@ for src, dst in PAIRS:
         continue
     for dirpath, dirs, files in os.walk(src):
         dirs[:] = [d for d in dirs if d not in ("src", "__pycache__")]   # generators stay out of the game
-        files = [f for f in files if not f.startswith("sfx_demo_reel")]
+        files = [f for f in files if not f.startswith(("sfx_demo_reel", "preview_"))]
         rel = os.path.relpath(dirpath, src)
         out = os.path.join(ROOT, dst, rel)
         os.makedirs(out, exist_ok=True)

@@ -16,7 +16,7 @@ namespace TTA.Game.Alpha
         const float W = 1920, H = 1080;
         public ulong Seed = 1;
 
-        enum Screen { Title, Path, Fight, Reward, Rest, End }
+        enum Screen { Title, Map, Fight, Reward, Rest, Shop, Event, End }
         Screen screen = Screen.Title;
         AlphaRun run;
         AlphaAudio sound;
@@ -38,7 +38,8 @@ namespace TTA.Game.Alpha
         readonly List<Fx> fxs = new List<Fx>();
         float shake;
         string banner; float bannerAt;
-        bool showDeck;
+        bool showDeck, eventDone, restDone;
+        string eventTitle;
         string lastCardElement = "prism";
         string lastCardVerb = "strike";
 
@@ -59,24 +60,46 @@ namespace TTA.Game.Alpha
         {
             var cards = Resources.Load<TextAsset>("Alpha/Data/Lyra");
             var enemies = Resources.Load<TextAsset>("Alpha/Data/Enemies");
+            var events = Resources.Load<TextAsset>("Alpha/Data/Events");
             if (cards == null || enemies == null) { loadError = "Missing Assets/Resources/Alpha/Data/Lyra.csv or Enemies.csv"; return; }
-            run = new AlphaRun(cards.text, enemies.text, Seed);
+            run = new AlphaRun(cards.text, enemies.text, events != null ? events.text : "", Seed);
             foreach (var w in run.Warnings) Debug.LogWarning("[Alpha] " + w);
-            screen = Screen.Path;
+            screen = Screen.Map;
             sound.Music("elemental_battle_loop");
         }
 
-        void EnterStop()
+        /// <summary>Walk onto a map node and open what's there.</summary>
+        void EnterNode(MapNode node)
         {
-            var stop = run.Current;
-            if (stop.Kind == AlphaRun.StopKind.Rest) { screen = Screen.Rest; sound.Music("reward_loop"); return; }
-            run.StartFight();
+            sound.Sfx("ui_end_turn");
+            run.Enter(node);
+            eventDone = false;
+            switch (node.Kind)
+            {
+                case NodeKind.Fight: case NodeKind.Elite: case NodeKind.Boss: BeginFight(null, node.Kind); break;
+                case NodeKind.Event: screen = Screen.Event; sound.Music("reward_loop"); break;
+                case NodeKind.Shop: screen = Screen.Shop; sound.Music("reward_loop"); break;
+                case NodeKind.Rest: screen = Screen.Rest; sound.Music("reward_loop"); break;
+                case NodeKind.Treasure: screen = Screen.Reward; sound.Sfx("victory"); sound.Music("reward_loop"); break;
+            }
+        }
+
+        void BeginFight(Enemies.EncounterBook.Group group, NodeKind kind)
+        {
+            if (group != null) run.StartFight(group, kind); else run.StartFight();
             selected = null; seen = 0; pending.Clear(); floaters.Clear(); fxs.Clear(); shownHp.Clear(); lunge.Clear(); flash.Clear();
             screen = Screen.Fight;
-            sound.Music(stop.Kind == AlphaRun.StopKind.Boss ? "elemental_boss_loop" : "elemental_battle_loop");
+            sound.Music(kind == NodeKind.Boss ? "elemental_boss_loop" : "elemental_battle_loop");
             sound.Sfx("ui_shuffle");
-            Banner(stop.Kind == AlphaRun.StopKind.Boss ? "BOSS: " + stop.Name : stop.Kind == AlphaRun.StopKind.Elite ? "ELITE: " + stop.Name : stop.Name);
+            var name = group?.Name ?? run.Current.Group?.Name ?? "Fight";
+            Banner(kind == NodeKind.Boss ? "BOSS: " + name : kind == NodeKind.Elite ? "ELITE: " + name : name);
             Pull();
+        }
+
+        void BackToMap()
+        {
+            screen = run.Finished ? Screen.End : Screen.Map;
+            sound.Music("elemental_battle_loop");
         }
 
         void Banner(string text) { banner = text; bannerAt = Time.time; }
@@ -100,9 +123,8 @@ namespace TTA.Game.Alpha
             {
                 run.EndFight();
                 if (run.Hp <= 0) { screen = Screen.End; sound.StopMusic(); sound.Sfx("defeat"); }
-                else if (run.Offer.Count > 0) { screen = Screen.Reward; sound.Music("reward_loop"); sound.Sfx("victory"); }
                 else if (run.Finished) { screen = Screen.End; sound.StopMusic(); sound.Sfx("victory"); }
-                else screen = Screen.Path;
+                else { screen = Screen.Reward; sound.Music("reward_loop"); sound.Sfx("victory"); }
             }
         }
 
@@ -251,13 +273,16 @@ namespace TTA.Game.Alpha
             switch (screen)
             {
                 case Screen.Title: DrawTitle(); break;
-                case Screen.Path: DrawPath(); break;
+                case Screen.Map: DrawMap(); break;
                 case Screen.Fight: DrawFight(); break;
                 case Screen.Reward: DrawReward(); break;
                 case Screen.Rest: DrawRest(); break;
+                case Screen.Shop: DrawShop(); break;
+                case Screen.Event: DrawEvent(); break;
                 case Screen.End: DrawEnd(); break;
             }
             if (showDeck && run != null) DrawDeck();
+            if (run != null && run.PendingPick != null && screen != Screen.Fight) DrawPick();
             if (banner != null && Time.time - bannerAt < 1.6f)
             {
                 float a = 1 - Mathf.Clamp01((Time.time - bannerAt - 1.1f) / 0.5f);
@@ -271,7 +296,7 @@ namespace TTA.Game.Alpha
 
         void DrawBackground()
         {
-            var bgName = run?.Current?.Background ?? "bg_elemental_battle";
+            var bgName = screen == Screen.Fight && run?.CombatKind == NodeKind.Boss ? "bg_highspire_boss" : "bg_elemental_battle";
             var bg = AlphaArt.Get(bgName) ?? AlphaArt.Get("bg_elemental_battle");
             if (bg != null) GUI.DrawTexture(new Rect(0, 0, W, H), bg, ScaleMode.ScaleAndCrop);
             else
@@ -297,36 +322,83 @@ namespace TTA.Game.Alpha
             if (GUI.Button(new Rect(1150, 775, 200, 50), "New seed")) Seed = (ulong)Random.Range(1, 99999);
         }
 
-        void DrawPath()
+        void DrawMap()
         {
-            Fill(new Rect(0, 0, W, H), new Color(0, 0, 0, 0.35f));
-            GUI.Label(new Rect(0, 90, W, 70), "The road to Highspire", big);
+            Fill(new Rect(0, 0, W, H), new Color(0.03f, 0.03f, 0.08f, 0.55f));
+            var mapBg = AlphaArt.Get("map_elemental");
+            if (mapBg != null) GUI.DrawTexture(new Rect(560, 64, 800, H - 64), mapBg, ScaleMode.ScaleAndCrop);
             TopBar();
-            var stops = run.Stops;
-            float x0 = 260, step = (W - 520) / (stops.Count - 1);
-            Fill(new Rect(x0, 503, W - 520, 6), new Color(1, 1, 1, 0.35f));
-            for (int i = 0; i < stops.Count; i++)
+            var map = run.Map;
+            var choices = new HashSet<MapNode>(run.Choices);
+            // roads first (dotted), then nodes
+            foreach (var n in map.All)
+                foreach (var m in n.Next)
+                {
+                    var a = NodePos(n); var b = NodePos(m);
+                    bool walked = n.Visited && m.Visited;
+                    bool open = (n == run.Current || (run.Current == null && n.Row == 0 && false)) && choices.Contains(m);
+                    var c = walked ? new Color(1f, 0.85f, 0.4f, 0.95f) : open ? new Color(1, 1, 1, 0.9f) : new Color(1, 1, 1, 0.3f);
+                    float len = Vector2Distance(a, b);
+                    for (float t = 12; t < len - 12; t += 9)
+                    {
+                        var p = Lerp(a, b, t / len);
+                        GUI.color = c;
+                        GUI.DrawTexture(new Rect(p.x - 3, p.y - 3, 6, 6), AlphaArt.Circle);
+                    }
+                }
+            GUI.color = Color.white;
+            foreach (var n in map.All)
             {
-                var s = stops[i];
-                var c = new Vector2(x0 + i * step, 506);
-                bool done = i < run.StopIndex, now = i == run.StopIndex;
-                float r = now ? 70 : 52;
-                GUI.color = done ? new Color(0.4f, 0.4f, 0.45f) : KindColor(s.Kind);
-                GUI.DrawTexture(new Rect(c.x - r, c.y - r, r * 2, r * 2), AlphaArt.Circle);
+                var c = NodePos(n);
+                bool can = choices.Contains(n) && !run.Finished;
+                float r = n.Kind == NodeKind.Boss ? 52 : can ? 24 + 4 * Mathf.Sin(Time.time * 5) : 21;
+                var rect = new Rect(c.x - r, c.y - r, r * 2, r * 2);
+                bool over = can && rect.Contains(Event.current.mousePosition);
+                var icon = AlphaArt.Get("map/node_" + n.Kind.ToString().ToLowerInvariant());
+                GUI.color = n.Visited ? new Color(1f, 0.85f, 0.4f) : can ? (over ? Color.white : KindColor(n.Kind)) : Dim(KindColor(n.Kind));
+                if (icon != null) GUI.DrawTexture(rect, icon, ScaleMode.ScaleToFit);
+                else GUI.DrawTexture(rect, AlphaArt.Circle);
                 GUI.color = Color.white;
-                GUI.Label(new Rect(c.x - r, c.y - r, r * 2, r * 2), KindIcon(s.Kind), big);
-                GUI.Label(new Rect(c.x - 140, c.y + 80, 280, 70), (done ? "<color=#999999>" : "") + s.Name + (done ? "</color>" : ""), centered);
+                if (icon == null) GUI.Label(rect, KindIcon(n.Kind), new GUIStyle(centered) { fontSize = n.Kind == NodeKind.Boss ? 34 : 20, fontStyle = FontStyle.Bold });
+                if (n.Kind == NodeKind.Boss)
+                    GUI.Label(new Rect(c.x - 250, c.y - 96, 500, 40), run.BossRevealed ? $"<b>{map.Boss.Group?.Name}</b>" : "<b>Boss: ???</b>", centered);
+                if (can && GUI.Button(rect, GUIContent.none, GUIStyle.none)) { EnterNode(n); return; }
+                if (over) GUI.Label(new Rect(c.x + 30, c.y - 18, 260, 36), KindName(n.Kind), label);
             }
-            if (!run.Finished && GUI.Button(new Rect(W / 2 - 200, 760, 400, 90), run.Current.Kind == AlphaRun.StopKind.Rest ? "Go to camp" : "Fight", button))
-            { sound.Sfx("ui_end_turn"); EnterStop(); }
+            for (int l = 0; l < RunMap.Lanes; l++)
+                GUI.Label(new Rect(LaneX(l) - 110, H - 54, 220, 40), $"<b>{RunMap.LaneNames[l]}</b>" + (l == 2 ? "\n<size=16>+25% gold</size>" : ""), centered);
+            // legend
+            Fill(new Rect(40, 120, 330, 400), new Color(0, 0, 0, 0.5f));
+            GUI.Label(new Rect(60, 130, 300, 40), "<b>Choose your road</b>", label);
+            var kinds = new[] { NodeKind.Fight, NodeKind.Elite, NodeKind.Event, NodeKind.Shop, NodeKind.Rest, NodeKind.Treasure, NodeKind.Boss };
+            for (int i = 0; i < kinds.Length; i++)
+            {
+                GUI.color = KindColor(kinds[i]);
+                GUI.DrawTexture(new Rect(64, 182 + i * 46, 34, 34), AlphaArt.Circle);
+                GUI.color = Color.white;
+                GUI.Label(new Rect(64, 182 + i * 46, 34, 34), KindIcon(kinds[i]), new GUIStyle(centered) { fontSize = 16, fontStyle = FontStyle.Bold });
+                GUI.Label(new Rect(110, 182 + i * 46, 250, 34), KindName(kinds[i]), small);
+            }
         }
+
+        static float LaneX(int lane) => 760 + lane * 200;
+        static Vector2 NodePos(MapNode n)
+        {
+            if (n.Kind == NodeKind.Boss) return new Vector2(960, 150);
+            float y = 1000 - n.Row * 52f;
+            float jx = ((n.Row * 7 + n.Lane * 13) % 5 - 2) * 9f;            // a little hand-drawn wobble
+            return new Vector2(LaneX(n.Lane) + jx, y);
+        }
+        static float Vector2Distance(Vector2 a, Vector2 b) => Mathf.Sqrt((a.x - b.x) * (a.x - b.x) + (a.y - b.y) * (a.y - b.y));
+        static Vector2 Lerp(Vector2 a, Vector2 b, float t) => new Vector2(a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t);
+        static Color Dim(Color c) => new Color(c.r * 0.55f, c.g * 0.55f, c.b * 0.55f, 0.8f);
 
         void TopBar()
         {
             Fill(new Rect(0, 0, W, 64), new Color(0, 0, 0, 0.6f));
             int hp = screen == Screen.Fight && S != null ? S.Player.Hp : run.Hp;
-            GUI.Label(new Rect(24, 12, 400, 40), $"<b>Lyra</b>   <color=#ff7777>HP {hp}/{AlphaRun.MaxHp}</color>", label);
-            GUI.Label(new Rect(560, 12, 800, 40), $"Stop {Mathf.Min(run.StopIndex + 1, run.Stops.Count)}/{run.Stops.Count}: {run.Current?.Name}", centered);
+            GUI.Label(new Rect(24, 12, 600, 40), $"<b>Lyra</b>   <color=#ff7777>HP {hp}/{run.MaxHp}</color>   <color=#ffd24a>Gold {run.Gold}</color>", label);
+            GUI.Label(new Rect(560, 12, 800, 40), run.Current == null ? "The Elemental Age" : $"Floor {run.Floor}/{RunMap.Floors + 1}   {RunMap.LaneNames[Mathf.Clamp(run.Current.Lane, 0, 2)]}", centered);
             if (GUI.Button(new Rect(W - 230, 10, 200, 44), showDeck ? "Close deck" : $"Deck ({run.Deck.Count})")) showDeck = !showDeck;
         }
 
@@ -555,47 +627,150 @@ namespace TTA.Game.Alpha
         {
             Fill(new Rect(0, 0, W, H), new Color(0, 0, 0, 0.55f));
             TopBar();
-            GUI.Label(new Rect(0, 130, W, 70), "Victory! Choose a card to add to your deck", big);
+            var heading = run.Current?.Kind == NodeKind.Treasure ? "A chest!" : "Victory!";
+            GUI.Label(new Rect(0, 100, W, 70), heading, big);
+            GUI.Label(new Rect(0, 165, W, 40), string.Join("   ", run.Log), centered);
             var offer = run.Offer;
-            float cw = 300, ch = 435, gap = 70;
-            float x0 = W / 2 - (offer.Count * cw + (offer.Count - 1) * gap) / 2;
-            for (int i = 0; i < offer.Count; i++)
+            if (offer.Count > 0)
             {
-                var r = new Rect(x0 + i * (cw + gap), 260, cw, ch);
-                bool over = r.Contains(Event.current.mousePosition);
-                if (over) r = new Rect(r.x - 10, r.y - 15, r.width + 20, r.height + 29);
-                DrawCard(offer[i], r, offer[i].Cost, 1, over);
-                if (GUI.Button(r, GUIContent.none, GUIStyle.none)) { sound.Sfx("pip_gain"); run.TakeReward(offer[i]); AfterReward(); return; }
+                GUI.Label(new Rect(0, 205, W, 40), "Choose a card to add to your deck", centered);
+                float cw = 300, ch = 435, gap = 70;
+                float x0 = W / 2 - (offer.Count * cw + (offer.Count - 1) * gap) / 2;
+                for (int i = 0; i < offer.Count; i++)
+                {
+                    var r = new Rect(x0 + i * (cw + gap), 270, cw, ch);
+                    bool over = r.Contains(Event.current.mousePosition);
+                    if (over) r = new Rect(r.x - 10, r.y - 15, r.width + 20, r.height + 29);
+                    DrawCard(offer[i], r, offer[i].Cost, 1, over);
+                    if (GUI.Button(r, GUIContent.none, GUIStyle.none)) { sound.Sfx("pip_gain"); run.TakeReward(offer[i]); BackToMap(); return; }
+                }
             }
-            if (GUI.Button(new Rect(W / 2 - 150, 780, 300, 70), "Skip", button)) { run.TakeReward(null); AfterReward(); }
-        }
-
-        void AfterReward()
-        {
-            screen = run.Finished ? Screen.End : Screen.Path;
-            sound.Music("elemental_battle_loop");
+            if (GUI.Button(new Rect(W / 2 - 150, 790, 300, 70), offer.Count > 0 ? "Skip" : "Continue", button)) { run.TakeReward(null); BackToMap(); }
         }
 
         void DrawRest()
         {
-            Fill(new Rect(0, 0, W, H), new Color(0.05f, 0.02f, 0, 0.55f));
+            var restBg = AlphaArt.Get("rest_elemental");
+            if (restBg != null) GUI.DrawTexture(new Rect(0, 0, W, H), restBg, ScaleMode.ScaleAndCrop);
+            Fill(new Rect(0, 0, W, H), new Color(0.05f, 0.02f, 0, 0.45f));
             TopBar();
             DrawLyra(new Rect(260, 200, 480, 780));
-            GUI.color = new Color(1f, 0.55f, 0.2f, 0.6f + 0.2f * Mathf.Sin(Time.time * 6));
-            GUI.DrawTexture(new Rect(820, 600, 240, 240), AlphaArt.Circle);
-            GUI.color = Color.white;
-            GUI.Label(new Rect(800, 300, 1000, 80), "A quiet campfire before Highspire", big);
-            if (GUI.Button(new Rect(1150, 560, 460, 100), $"Rest: heal {Mathf.Min(run.RestAmount, AlphaRun.MaxHp - run.Hp)} HP", button))
-            { sound.Sfx("guard_gain"); run.Rest(); screen = Screen.Path; sound.Music("elemental_battle_loop"); }
-            if (GUI.Button(new Rect(1150, 690, 460, 80), "Move on", button)) { run.StopIndex++; screen = Screen.Path; sound.Music("elemental_battle_loop"); }
+            if (restBg == null)
+            {
+                GUI.color = new Color(1f, 0.55f, 0.2f, 0.6f + 0.2f * Mathf.Sin(Time.time * 6));
+                GUI.DrawTexture(new Rect(820, 600, 240, 240), AlphaArt.Circle);
+                GUI.color = Color.white;
+            }
+            GUI.Label(new Rect(800, 260, 1000, 80), "A hot spring in the hills", big);
+            if (restDone)
+            {
+                GUI.Label(new Rect(1100, 450, 560, 60), string.Join("   ", run.Log), centered);
+                if (run.PendingPick == null && GUI.Button(new Rect(1150, 560, 460, 90), "Continue", button)) { restDone = false; BackToMap(); }
+                return;
+            }
+            if (GUI.Button(new Rect(1150, 450, 460, 100), $"Rest: heal {Mathf.Min(run.RestAmount, run.MaxHp - run.Hp)} HP", button))
+            { sound.Sfx("guard_gain"); run.Rest(); restDone = true; }
+            if (GUI.Button(new Rect(1150, 580, 460, 100), "Purge: remove a card", button))
+            { run.StartPick("remove", 1); restDone = true; }
+        }
+
+        void DrawShop()
+        {
+            var shopBg = AlphaArt.Get("shop_elemental");
+            if (shopBg != null) GUI.DrawTexture(new Rect(0, 0, W, H), shopBg, ScaleMode.ScaleAndCrop);
+            Fill(new Rect(0, 0, W, H), new Color(0.02f, 0.02f, 0.05f, 0.55f));
+            TopBar();
+            GUI.Label(new Rect(0, 90, W, 70), "The Rune Merchant", big);
+            var shop = run.CurrentShop;
+            float cw = 250, ch = 362, gap = 40;
+            float x0 = W / 2 - (shop.Slots.Count * cw + (shop.Slots.Count - 1) * gap) / 2;
+            for (int i = 0; i < shop.Slots.Count; i++)
+            {
+                var slot = shop.Slots[i];
+                var r = new Rect(x0 + i * (cw + gap), 190, cw, ch);
+                if (slot.Sold) { Fill(r, new Color(0, 0, 0, 0.4f)); GUI.Label(r, "Sold", big); continue; }
+                bool afford = run.Gold >= slot.Price;
+                bool over = r.Contains(Event.current.mousePosition);
+                DrawCard(slot.Card, r, slot.Card.Cost, afford ? 1 : 0.55f, over && afford);
+                GUI.Label(new Rect(r.x, r.yMax + 8, r.width, 40), $"<color={(afford ? "#ffd24a" : "#996666")}><b>{slot.Price} gold</b></color>{(slot.Sale ? "  <color=#7cff7c>SALE</color>" : "")}", centered);
+                if (GUI.Button(r, GUIContent.none, GUIStyle.none))
+                {
+                    if (shop.Buy(slot)) sound.Sfx("pip_gain"); else { sound.Sfx("ui_play_fail"); Banner("Not enough gold"); }
+                }
+            }
+            GUI.enabled = !shop.RemovalUsed && run.Gold >= run.RemovalPrice;
+            if (GUI.Button(new Rect(W / 2 - 430, 680, 400, 80), shop.RemovalUsed ? "Removal used" : $"Remove a card: {run.RemovalPrice} gold", button))
+            { shop.BuyRemoval(); sound.Sfx("pip_gain"); }
+            GUI.enabled = true;
+            GUI.Label(new Rect(W / 2 + 30, 680, 400, 80), "<color=#aaaaaa>Relics: coming in a later build</color>", centered);
+            GUI.Label(new Rect(0, 780, W, 40), string.Join("   ", run.Log), centered);
+            if (GUI.Button(new Rect(W / 2 - 150, 850, 300, 80), "Leave", button)) BackToMap();
+        }
+
+        void DrawEvent()
+        {
+            Fill(new Rect(0, 0, W, H), new Color(0.02f, 0.02f, 0.06f, 0.65f));
+            TopBar();
+            var ev = run.CurrentEvent;
+            var art = ev != null ? AlphaArt.Get("events/" + ev.Id) : null;
+            if (art != null) GUI.DrawTexture(new Rect(160, 180, 700, 700), art, ScaleMode.ScaleToFit);
+            else DrawLyra(new Rect(260, 200, 480, 780));
+            if (eventDone || ev == null)
+            {
+                GUI.Label(new Rect(900, 300, 900, 60), eventTitle ?? "Nothing here", big);
+                GUI.Label(new Rect(950, 400, 800, 200), run.Log.Count > 0 ? string.Join("\n", run.Log) : "You move on.", centered);
+                if (run.PendingPick == null && GUI.Button(new Rect(1200, 650, 300, 80), "Continue", button))
+                {
+                    eventDone = false;
+                    if (run.Offer.Count > 0) { screen = Screen.Reward; return; }
+                    BackToMap();
+                }
+                return;
+            }
+            eventTitle = ev.Name;
+            GUI.Label(new Rect(900, 200, 900, 70), ev.Name, big);
+            GUI.Label(new Rect(950, 290, 800, 140), "<i>" + ev.Text + "</i>", centered);
+            for (int i = 0; i < ev.Options.Count; i++)
+            {
+                var o = ev.Options[i];
+                bool can = o.GoldCost <= run.Gold;
+                GUI.enabled = can;
+                var r = new Rect(980, 460 + i * 130, 740, 110);
+                var desc = o.Describe();
+                if (GUI.Button(r, $"<b>{o.Label}</b>\n<size=20>{(desc.Length > 0 ? desc : "leave")}</size>", new GUIStyle(button) { richText = true, wordWrap = true }))
+                {
+                    sound.Sfx("ui_end_turn");
+                    run.Log.Clear();
+                    var fight = run.ChooseOption(o);
+                    eventDone = true;
+                    if (fight != null) { eventDone = false; BeginFight(fight, NodeKind.Elite); }
+                }
+                GUI.enabled = true;
+            }
+        }
+
+        void DrawPick()
+        {
+            Fill(new Rect(0, 64, W, H - 64), new Color(0, 0, 0, 0.88f));
+            GUI.Label(new Rect(0, 80, W, 60), run.PendingPick == "remove" ? "Choose a card to remove" : "Choose a card to copy", big);
+            var cards = run.Deck.OrderBy(c => c.Cost).ThenBy(c => c.DisplayName).ToList();
+            float cw = 160, ch = 232;
+            for (int i = 0; i < cards.Count; i++)
+            {
+                var r = new Rect(90 + (i % 10) * (cw + 15), 160 + (i / 10) * (ch + 15), cw, ch);
+                bool over = r.Contains(Event.current.mousePosition);
+                DrawCard(cards[i], r, cards[i].Cost, 1, over);
+                if (GUI.Button(r, GUIContent.none, GUIStyle.none)) { sound.Sfx("pip_fade"); run.Pick(cards[i]); return; }
+            }
+            if (GUI.Button(new Rect(W - 330, H - 110, 280, 70), "Skip", button)) run.Pick(null);
         }
 
         void DrawEnd()
         {
             Fill(new Rect(0, 0, W, H), new Color(0, 0, 0, 0.6f));
             bool won = run.Won;
-            GUI.Label(new Rect(0, 300, W, 120), won ? "The Drowned Titan falls" : "Lyra has fallen", title);
-            GUI.Label(new Rect(0, 430, W, 60), won ? $"Run complete with {run.Hp} HP and {run.Deck.Count} cards." : $"Reached stop {run.StopIndex + 1}: {run.Current?.Name}", big);
+            GUI.Label(new Rect(0, 300, W, 120), won ? $"{run.Map.Boss.Group?.Name} falls" : "Lyra has fallen", title);
+            GUI.Label(new Rect(0, 430, W, 60), won ? $"Run complete with {run.Hp} HP, {run.Gold} gold and {run.Deck.Count} cards." : $"Fell on floor {run.Floor}.", big);
             if (GUI.Button(new Rect(W / 2 - 200, 600, 400, 90), "New run", button)) { Seed++; NewRun(); }
             if (GUI.Button(new Rect(W / 2 - 200, 710, 400, 70), "Title", button)) { screen = Screen.Title; sound.Music("elemental_battle_loop"); }
         }
@@ -680,12 +855,47 @@ namespace TTA.Game.Alpha
             }
         }
 
-        static Color KindColor(AlphaRun.StopKind k) =>
-            k == AlphaRun.StopKind.Boss ? new Color(0.6f, 0.15f, 0.25f) : k == AlphaRun.StopKind.Elite ? new Color(0.75f, 0.55f, 0.15f) :
-            k == AlphaRun.StopKind.Rest ? new Color(0.25f, 0.6f, 0.35f) : new Color(0.3f, 0.35f, 0.6f);
+        static Color KindColor(NodeKind k)
+        {
+            switch (k)
+            {
+                case NodeKind.Boss: return new Color(0.75f, 0.15f, 0.25f);
+                case NodeKind.Elite: return new Color(0.85f, 0.55f, 0.15f);
+                case NodeKind.Rest: return new Color(0.3f, 0.7f, 0.4f);
+                case NodeKind.Shop: return new Color(0.95f, 0.8f, 0.3f);
+                case NodeKind.Event: return new Color(0.6f, 0.45f, 0.9f);
+                case NodeKind.Treasure: return new Color(0.4f, 0.8f, 0.9f);
+                default: return new Color(0.45f, 0.5f, 0.75f);
+            }
+        }
 
-        static string KindIcon(AlphaRun.StopKind k) =>
-            k == AlphaRun.StopKind.Boss ? "B" : k == AlphaRun.StopKind.Elite ? "E" : k == AlphaRun.StopKind.Rest ? "R" : "F";
+        static string KindIcon(NodeKind k)
+        {
+            switch (k)
+            {
+                case NodeKind.Boss: return "B";
+                case NodeKind.Elite: return "!";
+                case NodeKind.Rest: return "R";
+                case NodeKind.Shop: return "$";
+                case NodeKind.Event: return "?";
+                case NodeKind.Treasure: return "T";
+                default: return "F";
+            }
+        }
+
+        static string KindName(NodeKind k)
+        {
+            switch (k)
+            {
+                case NodeKind.Boss: return "Boss";
+                case NodeKind.Elite: return "Elite fight (better rewards)";
+                case NodeKind.Rest: return "Hot spring (heal or purge)";
+                case NodeKind.Shop: return "Rune merchant";
+                case NodeKind.Event: return "Unknown event";
+                case NodeKind.Treasure: return "Treasure";
+                default: return "Fight";
+            }
+        }
 
         static string IntentColor(string what) =>
             what.Contains("Attack") ? "#ff8866" : what.Contains("Guard") ? "#88bbff" : "#cc99ff";
