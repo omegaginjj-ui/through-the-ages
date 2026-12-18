@@ -2,6 +2,18 @@
 
 Unity roguelike deckbuilder. Four heroes (Lyra, Glitch, Rook, Theo) dive through eras.
 
+## Lyra alpha (play this first)
+
+Open the project in Unity 6000.7.1f1 and the **Lyra alpha** scene opens by itself (or **Tools → Through the Ages → Open Lyra Alpha**). Press **Play**.
+Six stops: three fights, an elite, a campfire, then the Drowned Titan. Lyra has 18 cards in this build; you pick 1 of 3 after each fight.
+
+Swapping art, music and sounds: everything loads by file name from `Assets/Resources/Alpha/`.
+- Art: `Art/lyra_battle.png`, `Art/bg_elemental_battle.png`, `Art/bg_highspire_boss.png`, `Art/cards/<card>.png`, `Art/enemies/<enemy id>.png`, `Art/frames/frame_<tier>.png`, `Art/vfx/<element>_strike.png` (8-frame strips) and `Art/vfx/guard.png`.
+- Audio: `Audio/music/*.ogg`, `Audio/sfx/card_<verb>_<element>.ogg` (falls back to `card_<verb>`), `reaction_<name>`, `hit_*`, `ui_*`, `victory`, `defeat`. Volumes come from `Audio/manifest.json`.
+Replace a file with one of the same name and press Play again. A missing file just shows a drawn placeholder or plays nothing.
+Art and Audio deliver to `/mnt/project-files/art/alpha-lyra/` and `/mnt/project-files/audio/alpha/`; `python3 Tools/sync_alpha_assets.py` copies them in.
+Cards and enemies come from `Assets/Resources/Alpha/Data/*.csv` (a snapshot of the sheet tabs; replace with a fresh CSV download to update).
+
 ## Quick start (Unity 6000.7.1f1)
 
 1. Clone the repo (GitHub Desktop: File → Clone repository → `through-the-ages`).

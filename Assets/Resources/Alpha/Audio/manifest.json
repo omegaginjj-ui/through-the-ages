@@ -1,0 +1,419 @@
+{
+ "format": "ogg vorbis, 48 kHz; sfx mono, music stereo",
+ "fallback": "card_<verb>_<element> -> card_<verb> -> silence",
+ "impact": "seconds from file start to the hit (list = several hits)",
+ "sfx": {
+  "sfx/card_strike_fire.ogg": {
+   "volume": 0.8,
+   "length": 0.45,
+   "impact": 0.25
+  },
+  "sfx/card_strike_water.ogg": {
+   "volume": 0.8,
+   "length": 0.45,
+   "impact": 0.25
+  },
+  "sfx/card_strike_earth.ogg": {
+   "volume": 0.8,
+   "length": 0.45,
+   "impact": 0.25
+  },
+  "sfx/card_strike_lightning.ogg": {
+   "volume": 0.8,
+   "length": 0.45,
+   "impact": 0.25
+  },
+  "sfx/card_strike_prism.ogg": {
+   "volume": 0.8,
+   "length": 0.45,
+   "impact": 0.25
+  },
+  "sfx/card_strike.ogg": {
+   "volume": 0.8,
+   "length": 0.45,
+   "impact": 0.25
+  },
+  "sfx/card_volley_fire.ogg": {
+   "volume": 0.8,
+   "length": 0.7,
+   "impact": [
+    0.25,
+    0.4,
+    0.55
+   ]
+  },
+  "sfx/card_volley_water.ogg": {
+   "volume": 0.8,
+   "length": 0.7,
+   "impact": [
+    0.25,
+    0.4,
+    0.55
+   ]
+  },
+  "sfx/card_volley_earth.ogg": {
+   "volume": 0.8,
+   "length": 0.7,
+   "impact": [
+    0.25,
+    0.4,
+    0.55
+   ]
+  },
+  "sfx/card_volley_lightning.ogg": {
+   "volume": 0.8,
+   "length": 0.7,
+   "impact": [
+    0.25,
+    0.4,
+    0.55
+   ]
+  },
+  "sfx/card_volley_prism.ogg": {
+   "volume": 0.8,
+   "length": 0.7,
+   "impact": [
+    0.25,
+    0.4,
+    0.55
+   ]
+  },
+  "sfx/card_volley.ogg": {
+   "volume": 0.8,
+   "length": 0.7,
+   "impact": [
+    0.25,
+    0.4,
+    0.55
+   ]
+  },
+  "sfx/card_wave_fire.ogg": {
+   "volume": 0.8,
+   "length": 0.6,
+   "impact": 0.3
+  },
+  "sfx/card_wave_water.ogg": {
+   "volume": 0.8,
+   "length": 0.6,
+   "impact": 0.3
+  },
+  "sfx/card_wave_earth.ogg": {
+   "volume": 0.8,
+   "length": 0.6,
+   "impact": 0.3
+  },
+  "sfx/card_wave_lightning.ogg": {
+   "volume": 0.8,
+   "length": 0.6,
+   "impact": 0.3
+  },
+  "sfx/card_wave_prism.ogg": {
+   "volume": 0.8,
+   "length": 0.6,
+   "impact": 0.3
+  },
+  "sfx/card_wave.ogg": {
+   "volume": 0.8,
+   "length": 0.6,
+   "impact": 0.3
+  },
+  "sfx/card_ward_fire.ogg": {
+   "volume": 0.8,
+   "length": 0.5,
+   "impact": 0.2
+  },
+  "sfx/card_ward_water.ogg": {
+   "volume": 0.8,
+   "length": 0.5,
+   "impact": 0.2
+  },
+  "sfx/card_ward_earth.ogg": {
+   "volume": 0.8,
+   "length": 0.5,
+   "impact": 0.2
+  },
+  "sfx/card_ward_lightning.ogg": {
+   "volume": 0.8,
+   "length": 0.5,
+   "impact": 0.2
+  },
+  "sfx/card_ward_prism.ogg": {
+   "volume": 0.8,
+   "length": 0.5,
+   "impact": 0.2
+  },
+  "sfx/card_ward.ogg": {
+   "volume": 0.8,
+   "length": 0.5,
+   "impact": 0.2
+  },
+  "sfx/card_hex_fire.ogg": {
+   "volume": 0.8,
+   "length": 0.55,
+   "impact": 0.3
+  },
+  "sfx/card_hex_water.ogg": {
+   "volume": 0.8,
+   "length": 0.55,
+   "impact": 0.3
+  },
+  "sfx/card_hex_earth.ogg": {
+   "volume": 0.8,
+   "length": 0.55,
+   "impact": 0.3
+  },
+  "sfx/card_hex_lightning.ogg": {
+   "volume": 0.8,
+   "length": 0.55,
+   "impact": 0.3
+  },
+  "sfx/card_hex_prism.ogg": {
+   "volume": 0.8,
+   "length": 0.55,
+   "impact": 0.3
+  },
+  "sfx/card_hex.ogg": {
+   "volume": 0.8,
+   "length": 0.55,
+   "impact": 0.3
+  },
+  "sfx/card_channel_fire.ogg": {
+   "volume": 0.8,
+   "length": 0.8,
+   "impact": 0.6
+  },
+  "sfx/card_channel_water.ogg": {
+   "volume": 0.8,
+   "length": 0.8,
+   "impact": 0.6
+  },
+  "sfx/card_channel_earth.ogg": {
+   "volume": 0.8,
+   "length": 0.8,
+   "impact": 0.6
+  },
+  "sfx/card_channel_lightning.ogg": {
+   "volume": 0.8,
+   "length": 0.8,
+   "impact": 0.6
+  },
+  "sfx/card_channel_prism.ogg": {
+   "volume": 0.8,
+   "length": 0.8,
+   "impact": 0.6
+  },
+  "sfx/card_channel.ogg": {
+   "volume": 0.8,
+   "length": 0.8,
+   "impact": 0.6
+  },
+  "sfx/card_power_fire.ogg": {
+   "volume": 0.8,
+   "length": 0.7,
+   "impact": 0.35
+  },
+  "sfx/card_power_water.ogg": {
+   "volume": 0.8,
+   "length": 0.7,
+   "impact": 0.35
+  },
+  "sfx/card_power_earth.ogg": {
+   "volume": 0.8,
+   "length": 0.7,
+   "impact": 0.35
+  },
+  "sfx/card_power_lightning.ogg": {
+   "volume": 0.8,
+   "length": 0.7,
+   "impact": 0.35
+  },
+  "sfx/card_power_prism.ogg": {
+   "volume": 0.8,
+   "length": 0.7,
+   "impact": 0.35
+  },
+  "sfx/card_power.ogg": {
+   "volume": 0.8,
+   "length": 0.7,
+   "impact": 0.35
+  },
+  "sfx/card_finisher_fire.ogg": {
+   "volume": 1.0,
+   "length": 1.6,
+   "impact": 0.85
+  },
+  "sfx/card_finisher_water.ogg": {
+   "volume": 1.0,
+   "length": 1.6,
+   "impact": 0.85
+  },
+  "sfx/card_finisher_earth.ogg": {
+   "volume": 1.0,
+   "length": 1.6,
+   "impact": 0.85
+  },
+  "sfx/card_finisher_lightning.ogg": {
+   "volume": 1.0,
+   "length": 1.6,
+   "impact": 0.85
+  },
+  "sfx/card_finisher_prism.ogg": {
+   "volume": 1.0,
+   "length": 1.6,
+   "impact": 0.85
+  },
+  "sfx/card_finisher.ogg": {
+   "volume": 0.8,
+   "length": 1.6,
+   "impact": 0.85
+  },
+  "sfx/reaction_steam.ogg": {
+   "volume": 1.0,
+   "length": 1.0,
+   "impact": 0.05
+  },
+  "sfx/reaction_magma.ogg": {
+   "volume": 1.0,
+   "length": 1.0,
+   "impact": 0.35
+  },
+  "sfx/reaction_thunderfire.ogg": {
+   "volume": 1.0,
+   "length": 1.0,
+   "impact": 0.0
+  },
+  "sfx/reaction_mire.ogg": {
+   "volume": 1.0,
+   "length": 0.9,
+   "impact": 0.3
+  },
+  "sfx/reaction_stormwater.ogg": {
+   "volume": 1.0,
+   "length": 1.1,
+   "impact": [
+    0.0,
+    0.18,
+    0.36,
+    0.54
+   ]
+  },
+  "sfx/reaction_shatter.ogg": {
+   "volume": 1.0,
+   "length": 1.0,
+   "impact": 0.15
+  },
+  "sfx/hit_light.ogg": {
+   "volume": 0.7,
+   "length": 0.25,
+   "impact": 0.0
+  },
+  "sfx/hit_heavy.ogg": {
+   "volume": 0.85,
+   "length": 0.45,
+   "impact": 0.0
+  },
+  "sfx/hit_massive.ogg": {
+   "volume": 1.0,
+   "length": 0.94,
+   "impact": 0.04
+  },
+  "sfx/enemy_attack.ogg": {
+   "volume": 0.8,
+   "length": 0.6,
+   "impact": 0.3
+  },
+  "sfx/guard_gain.ogg": {
+   "volume": 0.75,
+   "length": 0.4,
+   "impact": 0.0
+  },
+  "sfx/enemy_death.ogg": {
+   "volume": 0.8,
+   "length": 1.2,
+   "impact": 0.0
+  },
+  "sfx/ui_draw.ogg": {
+   "volume": 0.5,
+   "length": 0.18
+  },
+  "sfx/ui_hover.ogg": {
+   "volume": 0.3,
+   "length": 0.05
+  },
+  "sfx/ui_play_fail.ogg": {
+   "volume": 0.5,
+   "length": 0.3
+  },
+  "sfx/ui_end_turn.ogg": {
+   "volume": 0.5,
+   "length": 1.5
+  },
+  "sfx/ui_shuffle.ogg": {
+   "volume": 0.5,
+   "length": 0.6
+  },
+  "sfx/pip_gain_1.ogg": {
+   "volume": 0.5,
+   "length": 0.5,
+   "impact": 0.0
+  },
+  "sfx/pip_gain.ogg": {
+   "volume": 0.5,
+   "length": 0.5,
+   "impact": 0.0
+  },
+  "sfx/pip_gain_2.ogg": {
+   "volume": 0.5,
+   "length": 0.5,
+   "impact": 0.0
+  },
+  "sfx/pip_gain_3.ogg": {
+   "volume": 0.5,
+   "length": 0.5,
+   "impact": 0.0
+  },
+  "sfx/pip_gain_4.ogg": {
+   "volume": 0.5,
+   "length": 0.5,
+   "impact": 0.0
+  },
+  "sfx/pip_fade.ogg": {
+   "volume": 0.45,
+   "length": 0.5
+  },
+  "sfx/victory.ogg": {
+   "volume": 0.8,
+   "length": 4.0
+  },
+  "sfx/defeat.ogg": {
+   "volume": 0.8,
+   "length": 4.5
+  }
+ },
+ "music": {
+  "music/elemental_battle_loop.ogg": {
+   "volume": 0.6,
+   "length": 34.286,
+   "loopStart": 0.0,
+   "loopEnd": 34.2857,
+   "bpm": 112,
+   "bars": 16
+  },
+  "music/elemental_boss_loop.ogg": {
+   "volume": 0.65,
+   "length": 40.0,
+   "loopStart": 0.0,
+   "loopEnd": 40.0,
+   "bpm": 96,
+   "bars": 16
+  },
+  "music/reward_loop.ogg": {
+   "volume": 0.5,
+   "length": 24.0,
+   "loopStart": 0.0,
+   "loopEnd": 24.0,
+   "bpm": 80,
+   "bars": 8
+  }
+ }
+}

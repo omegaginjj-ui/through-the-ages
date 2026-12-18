@@ -5,15 +5,14 @@ using UnityEditor.SceneManagement;
 namespace TTA.EditorTools
 {
     /// <summary>
-    /// On opening the project with an empty, unsaved scene, jump straight to the Lyra combat sandbox
-    /// (running Quick Start first if it was never built), so a fresh clone doesn't look like "nothing loaded".
-    /// Runs once per editor session and never replaces a scene you have open.
+    /// Opens the Lyra alpha when the project opens, so a fresh clone isn't an empty scene.
+    /// The first time (no alpha scene yet) it builds and opens it; after that it only opens it over an
+    /// empty, unsaved scene. Runs once per editor session and never discards unsaved work.
     /// </summary>
     [InitializeOnLoad]
     public static class AutoOpenSandbox
     {
-        const string Scene = "Assets/Scenes/CombatSandbox_Lyra.unity";
-        const string Flag = "TTA.AutoOpenSandbox.Done";
+        const string Flag = "TTA.AutoOpenAlpha.Done";
 
         static AutoOpenSandbox()
         {
@@ -26,9 +25,9 @@ namespace TTA.EditorTools
             SessionState.SetBool(Flag, true);
             if (EditorApplication.isPlayingOrWillChangePlaymode) return;
             var current = EditorSceneManager.GetActiveScene();
-            if (!string.IsNullOrEmpty(current.path) || current.isDirty) return;   // the user has a scene open
-            if (File.Exists(Scene)) EditorSceneManager.OpenScene(Scene);
-            else QuickStart.Run();
+            if (current.isDirty) return;
+            if (!File.Exists(AlphaMenu.ScenePath)) { AlphaMenu.Build(); return; }
+            if (string.IsNullOrEmpty(current.path)) EditorSceneManager.OpenScene(AlphaMenu.ScenePath);
         }
     }
 }

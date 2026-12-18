@@ -12,7 +12,7 @@ namespace TTA.EditorTools
     /// </summary>
     public static class QuickStart
     {
-        public const string DataFolder = "Assets/SheetData";
+        public const string DataFolder = "Assets/Resources/Alpha/Data";
 
         [MenuItem("Tools/Through the Ages/Quick Start (Lyra)", priority = 0)]
         public static void Run()

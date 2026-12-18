@@ -1,7 +1,7 @@
 using System.Collections.Generic;
 using System.Text;
 
-namespace TTA.EditorTools
+namespace TTA.Data
 {
     /// <summary>Small RFC 4180 CSV reader (quoted fields, commas and newlines inside quotes).</summary>
     public static class Csv
