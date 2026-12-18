@@ -393,11 +393,12 @@
  "music": {
   "music/elemental_battle_loop.ogg": {
    "volume": 0.6,
-   "length": 34.286,
+   "length": 22.8571,
    "loopStart": 0.0,
-   "loopEnd": 34.2857,
-   "bpm": 112,
-   "bars": 16
+   "loopEnd": 22.8571,
+   "bpm": 168,
+   "bars": 16,
+   "note": "Lyra theme (Spellblade + Wind and Flame), locked by the person"
   },
   "music/elemental_boss_loop.ogg": {
    "volume": 0.65,
@@ -414,6 +415,15 @@
    "loopEnd": 24.0,
    "bpm": 80,
    "bars": 8
+  },
+  "music/elemental_map_loop.ogg": {
+   "volume": 0.55,
+   "length": 45.7143,
+   "loopStart": 0.0,
+   "loopEnd": 45.7143,
+   "bpm": 84,
+   "bars": 16,
+   "note": "same melody, somber; half tempo so battle/map share the beat grid: switch on a map-bar boundary (2.857 s) with a 0.5 s crossfade"
   }
  }
 }

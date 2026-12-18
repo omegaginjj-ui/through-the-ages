@@ -67,7 +67,14 @@ namespace TTA.Game.Alpha
     /// </summary>
     public sealed class AlphaAudio
     {
-        readonly AudioSource sfx, music;
+        readonly AudioSource sfx;
+        readonly AudioSource[] decks = new AudioSource[2];       // two music players so tracks can crossfade
+        int live;                                                 // index of the deck that is (or will be) audible
+        AudioSource music => decks[live];
+        readonly Dictionary<string, float> bpm = new Dictionary<string, float>();
+        double liveStartDsp, switchAt = -1;
+        float liveVolume, oldVolume;
+        const float Crossfade = 0.5f;
         readonly Dictionary<string, AudioClip> clips = new Dictionary<string, AudioClip>();
         readonly Dictionary<string, float> volume = new Dictionary<string, float>();
         readonly Dictionary<string, float> impact = new Dictionary<string, float>();
@@ -77,8 +84,7 @@ namespace TTA.Game.Alpha
         public AlphaAudio(GameObject host)
         {
             sfx = host.AddComponent<AudioSource>();
-            music = host.AddComponent<AudioSource>();
-            music.loop = true;
+            for (int i = 0; i < 2; i++) { decks[i] = host.AddComponent<AudioSource>(); decks[i].loop = true; }
             var manifest = Resources.Load<TextAsset>("Alpha/Audio/manifest");
             if (manifest != null) ReadManifest(manifest.text);
         }
@@ -94,6 +100,8 @@ namespace TTA.Game.Alpha
                 if (v.Success) volume[key] = float.Parse(v.Groups[1].Value, CultureInfo.InvariantCulture);
                 var i = Regex.Match(body, "\"impact\"\\s*:\\s*\\[?\\s*([0-9.]+)");
                 if (i.Success) impact[key] = float.Parse(i.Groups[1].Value, CultureInfo.InvariantCulture);
+                var b = Regex.Match(body, "\"bpm\"\\s*:\\s*([0-9.]+)");
+                if (b.Success) bpm[key] = float.Parse(b.Groups[1].Value, CultureInfo.InvariantCulture);
             }
         }
 
@@ -119,19 +127,53 @@ namespace TTA.Game.Alpha
             return 0f;
         }
 
-        public void Music(string name)
+        /// <summary>
+        /// Switches music. Tracks on a shared beat grid (Riko: the map loop is exactly half the battle tempo) change on the
+        /// next shared bar line with a 0.5 s crossfade, so the beat never stumbles; other tracks crossfade right away.
+        /// Plays the first name whose file exists.
+        /// </summary>
+        public void Music(params string[] names)
         {
-            if (playingMusic == name) return;
-            playingMusic = name;
-            var key = "music/" + name;
-            var c = Clip(key);
-            music.Stop();
-            if (c == null) return;
-            music.clip = c;
-            music.volume = (volume.TryGetValue(key, out var v) ? v : 0.7f) * MasterMusic;
-            music.Play();
+            string key = null; AudioClip c = null;
+            foreach (var n in names) { c = Clip("music/" + n); if (c != null) { key = "music/" + n; break; } }
+            if (key == null) { if (names.Length > 0 && playingMusic != names[0]) StopMusic(); return; }
+            if (playingMusic == key) return;
+
+            double now = AudioSettings.dspTime, at = now + 0.05;
+            var old = decks[live];
+            if (old.isPlaying && playingMusic != null && bpm.TryGetValue(playingMusic, out var b0) && bpm.TryGetValue(key, out var b1))
+            {
+                float hi = Mathf.Max(b0, b1), lo = Mathf.Min(b0, b1), ratio = hi / lo;
+                if (Mathf.Abs(ratio - Mathf.Round(ratio)) < 0.01f && ratio <= 4.01f)
+                {
+                    double bar = 4 * 60.0 / lo;                    // the slower track's bar (map: 2.857 s) is on both grids
+                    double since = now - liveStartDsp;
+                    at = liveStartDsp + System.Math.Ceiling((since + 0.1) / bar) * bar;
+                }
+            }
+            playingMusic = key;
+            oldVolume = old.isPlaying ? old.volume : 0f;
+            live = 1 - live;
+            var next = decks[live];
+            next.Stop();
+            next.clip = c;
+            liveVolume = (volume.TryGetValue(key, out var v) ? v : 0.7f) * MasterMusic;
+            next.volume = 0f;
+            next.PlayScheduled(at);
+            liveStartDsp = at;
+            switchAt = at;
         }
 
-        public void StopMusic() { playingMusic = null; music.Stop(); }
+        /// <summary>Call every frame: runs the crossfade around the switch point.</summary>
+        public void Tick()
+        {
+            if (switchAt < 0) return;
+            float t = Mathf.Clamp01((float)((AudioSettings.dspTime - (switchAt - Crossfade / 2)) / Crossfade));
+            decks[live].volume = liveVolume * t;
+            decks[1 - live].volume = oldVolume * (1 - t);
+            if (t >= 1f) { decks[1 - live].Stop(); switchAt = -1; }
+        }
+
+        public void StopMusic() { playingMusic = null; switchAt = -1; foreach (var d in decks) d.Stop(); }
     }
 }

@@ -53,7 +53,7 @@ namespace TTA.Game.Alpha
         void Start()
         {
             sound = new AlphaAudio(gameObject);
-            sound.Music("elemental_battle_loop");
+            sound.Music("elemental_map_loop", "elemental_battle_loop");
         }
 
         void NewRun()
@@ -65,7 +65,7 @@ namespace TTA.Game.Alpha
             run = new AlphaRun(cards.text, enemies.text, events != null ? events.text : "", Seed);
             foreach (var w in run.Warnings) Debug.LogWarning("[Alpha] " + w);
             screen = Screen.Map;
-            sound.Music("elemental_battle_loop");
+            sound.Music("elemental_map_loop", "elemental_battle_loop");
         }
 
         /// <summary>Walk onto a map node and open what's there.</summary>
@@ -99,13 +99,14 @@ namespace TTA.Game.Alpha
         void BackToMap()
         {
             screen = run.Finished ? Screen.End : Screen.Map;
-            sound.Music("elemental_battle_loop");
+            sound.Music("elemental_map_loop", "elemental_battle_loop");
         }
 
         void Banner(string text) { banner = text; bannerAt = Time.time; }
 
         void Update()
         {
+            sound?.Tick();
             if (screen != Screen.Fight || S == null) return;
             // Replay new combat events one by one so hits, sounds and numbers land in order.
             while (pending.Count > 0 && Time.time >= nextEventAt) Play(pending.Dequeue());
@@ -781,7 +782,7 @@ namespace TTA.Game.Alpha
             GUI.Label(new Rect(0, 300, W, 120), won ? $"{run.Map.Boss.Group?.Name} falls" : "Lyra has fallen", title);
             GUI.Label(new Rect(0, 430, W, 60), won ? $"Run complete with {run.Hp} HP, {run.Gold} gold and {run.Deck.Count} cards." : $"Fell on floor {run.Floor}.", big);
             if (GUI.Button(new Rect(W / 2 - 200, 600, 400, 90), "New run", button)) { Seed++; NewRun(); }
-            if (GUI.Button(new Rect(W / 2 - 200, 710, 400, 70), "Title", button)) { screen = Screen.Title; sound.Music("elemental_battle_loop"); }
+            if (GUI.Button(new Rect(W / 2 - 200, 710, 400, 70), "Title", button)) { screen = Screen.Title; sound.Music("elemental_map_loop", "elemental_battle_loop"); }
         }
 
         void DrawDeck()
