@@ -2,6 +2,15 @@
 
 Unity roguelike deckbuilder. Four heroes (Lyra, Glitch, Rook, Theo) dive through eras.
 
+## Quick start (Unity 6000.7.1f1)
+
+1. Clone the repo (GitHub Desktop: File → Clone repository → `through-the-ages`).
+2. Unity Hub → **Add → Add project from disk** → pick the `through-the-ages` folder → open it with 6000.7.1f1. The first open takes a few minutes while Unity creates its project files.
+3. In Unity: **Tools → Through the Ages → Quick Start (Lyra)**. It imports the bundled sheet snapshot (`Assets/SheetData`: Lyra's cards + all enemies) and opens the Lyra combat sandbox.
+4. Press **Play**. Pick a fight along the top bar, click cards to play them, End turn to let enemies act.
+
+If anything is red in the Console, copy the first error and send it to Engineering.
+
 ## Open the project
 1. Install **Unity 6.7 LTS** with Unity Hub.
 2. In Unity Hub: **Add → Add project from disk** and pick this folder. Unity creates `ProjectSettings/` and `Packages/` on first open; commit them. If Hub says the folder is not a project, create a new **Universal 2D** project with Unity 6.7 in this folder instead (keep the existing `Assets/Scripts`).

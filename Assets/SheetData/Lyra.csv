@@ -1,0 +1,61 @@
+id,name,playstyle,rarity,cost,type,target,keywords,text,effects,tags,starter,status,notes,sound_verb
+lyra.ember_bolt,Ember Bolt,Pyromancer,starter,1,attack,one,,Deal 6 Fire.,DealDamage 6 Fire; AddPip Fire 1,fire,4,draft,,Strike
+lyra.kindle,Kindle,Pyromancer,common,0,skill,self,,Gain 2 Fire pips. Draw 1.,AddPip Fire 2; Draw 1,fire,,draft,,Channel
+lyra.flame_lash,Flame Lash,Pyromancer,common,1,attack,one,,Deal 3 Fire. Apply 2 Burn.,DealDamage 3 Fire; ApplyStatus Burn 2; AddPip Fire 1,"fire, burn",,draft,,Strike
+lyra.cinder_rain,Cinder Rain,Pyromancer,common,1,attack,all,,Deal 4 Fire to all enemies. Apply 1 Burn to all.,DealDamageAll 4 Fire; ApplyStatusAll Burn 1; AddPip Fire 1,"fire, aoe",,draft,,Wave
+lyra.stoke_the_pyre,Stoke the Pyre,Pyromancer,common,1,skill,one,,"Apply 1 Burn, then double the target's Burn.",ApplyStatus Burn 1; MultiplyStatus Burn 2; AddPip Fire 1,"fire, burn",,draft,,Hex
+lyra.hearthguard,Hearthguard,Pyromancer,common,1,skill,self,,"Gain 6 Guard, +1 per Fire pip.",GainGuard 6; GainGuardPerPip Fire 1; AddPip Fire 1,"fire, guard",,draft,,Ward
+lyra.cinder_dart,Cinder Dart,Pyromancer,common,0,attack,one,,Deal 3 Fire.,DealDamage 3 Fire; AddPip Fire 1,fire,,draft,,Strike
+lyra.scorch,Scorch,Pyromancer,common,1,attack,one,,"Deal 6 Fire. If the target is Burning, apply 1 Burn.",DealDamage 6 Fire; IfStatus Burn: ApplyStatus Burn 1; AddPip Fire 1,"fire, burn",,draft,,Strike
+lyra.mirage_of_embers,Mirage of Embers,Pyromancer,common,1,skill,self,,Gain 4 Guard. Enemies that attack you this turn gain 2 Burn.,GainGuard 4; ApplyStatusSelf Thorns_Burn 2; AddPip Fire 1,"fire, guard, burn",,draft,,Ward
+lyra.inferno,Inferno,Pyromancer,uncommon,2,attack,all,Spend,Spend all Fire pips. Deal 4 Fire to all enemies per pip spent.,SpendPips Fire all; DealDamageAllPerSpent 4 Fire,"fire, aoe, finisher",,draft,,Finisher
+lyra.fan_the_flames,Fan the Flames,Pyromancer,uncommon,1,skill,self,,Gain 1 Fire pip. Draw 1. Your Fire pips don't fade next turn.,AddPip Fire 1; Draw 1; PreventFade Fire 1,"fire, pips",,draft,,Channel
+lyra.vigil_flame,Vigil Flame,Pyromancer,uncommon,1,power,self,,"At the start of your turn, gain 1 Fire pip.",OnTurnStart: AddPip Fire 1,"fire, pips",,draft,,Power
+lyra.rite_of_cinders,Rite of Cinders,Pyromancer,uncommon,1,attack,one,,Remove all Burn from the target. Deal 4 Fire per Burn removed.,ConsumeStatus Burn; DealDamagePerConsumed 4 Fire; AddPip Fire 1,"fire, burn, finisher",,draft,,Finisher
+lyra.phoenix_step,Phoenix Step,Pyromancer,uncommon,1,skill,self,,Gain 8 Guard. Your next Fire card this turn costs 0.,GainGuard 8; DiscountNext Fire 99; AddPip Fire 1,"fire, guard",,draft,,Ward
+lyra.wildfire,Wildfire,Pyromancer,uncommon,1,attack,random,,Deal 2 Fire to a random enemy 3 times. Each hit applies 1 Burn.,Repeat 3: DealDamageRandom 2 Fire + ApplyStatus Burn 1; AddPip Fire 1,"fire, multi-hit",,draft,,Volley
+lyra.sunforge,Sunforge,Pyromancer,rare,3,attack,one,,Costs 1 less per Fire pip (minimum 1). Deal 24 Fire.,CostReducePerPip Fire 1 Min 1; DealDamage 24 Fire; AddPip Fire 1,"fire, finisher",,draft,,Finisher
+lyra.ember_crown,Ember Crown,Pyromancer,rare,1,power,self,,"Whenever you apply Burn, apply 1 more.",OnApplyStatus Burn: AddStatusBonus Burn 1,"fire, burn",,draft,,Power
+lyra.sunfall,Sunfall,Pyromancer,legendary,2,attack,all,"Exhaust, Spend",Spend all pips of every element. Deal 9 Fire to all enemies per pip spent.,SpendPips Any all; DealDamageAllPerSpent 9 Fire,"fire, aoe, finisher",,draft,,Finisher
+lyra.tide_ward,Tide Ward,Tidecaller,starter,1,skill,self,,Gain 5 Guard. Gain 1 Water pip.,GainGuard 5; AddPip Water 1,"water, guard",4,draft,,Ward
+lyra.tide_touch,Tide Touch,Tidecaller,common,1,attack,one,,Deal 6 Water. Apply Soaked.,DealDamage 6 Water; ApplyStatus Soaked 1; AddPip Water 1,water,,draft,,Strike
+lyra.stone_fist,Stone Fist,Tidecaller,common,1,attack,one,,Deal 7 Earth.,DealDamage 7 Earth; AddPip Earth 1,earth,,draft,,Strike
+lyra.undertow,Undertow,Tidecaller,common,1,skill,one,,Apply Soaked. The target deals 3 less damage on its next attack.,ApplyStatus Soaked 1; ApplyStatus Weaken 3; AddPip Water 1,"water, control",,draft,,Hex
+lyra.landslide,Landslide,Tidecaller,common,2,attack,all,,Deal 6 Earth to all enemies. Apply Grounded to all.,DealDamageAll 6 Earth; ApplyStatusAll Grounded 1; AddPip Earth 1,"earth, aoe",,draft,,Wave
+lyra.still_water,Still Water,Tidecaller,common,0,skill,self,,Gain 3 Guard. Draw 1.,GainGuard 3; Draw 1; AddPip Water 1,"water, guard",,draft,,Ward
+lyra.bedrock,Bedrock,Tidecaller,common,1,skill,self,,Gain 6 Guard. Keep up to 6 Guard into next turn.,GainGuard 6; RetainGuard 6; AddPip Earth 1,"earth, guard",,draft,,Ward
+lyra.riptide,Riptide,Tidecaller,common,1,attack,one,,"Deal 6 Water. If the target is Soaked, draw 1.",DealDamage 6 Water; IfStatus Soaked: Draw 1; AddPip Water 1,water,,draft,,Strike
+lyra.slingstone,Slingstone,Tidecaller,common,0,attack,one,,Deal 2 Earth. Apply Grounded.,DealDamage 2 Earth; ApplyStatus Grounded 1; AddPip Earth 1,earth,,draft,,Strike
+lyra.glacier_wall,Glacier Wall,Tidecaller,uncommon,2,skill,one,Exhaust,Gain 14 Guard. Freeze an enemy: its next attack is canceled.,GainGuard 14; ApplyStatus Frozen 1; AddPip Water 1,"water, guard, control",,draft,,Ward
+lyra.tidal_wave,Tidal Wave,Tidecaller,uncommon,2,attack,all,,Deal 9 Water to all enemies. Apply Soaked to all.,DealDamageAll 9 Water; ApplyStatusAll Soaked 1; AddPip Water 1,"water, aoe",,draft,,Wave
+lyra.earthen_shell,Earthen Shell,Tidecaller,uncommon,1,power,self,,"At the end of your turn, gain 2 Guard per Earth pip.",OnTurnEnd: GainGuardPerPip Earth 2,"earth, guard",,draft,,Power
+lyra.mire_hex,Mire Hex,Tidecaller,uncommon,1,skill,all,,Apply Grounded to all enemies.,ApplyStatusAll Grounded 1; AddPip Earth 1,"earth, control",,draft,,Hex
+lyra.deep_current,Deep Current,Tidecaller,uncommon,1,skill,self,,Gain 1 Water and 1 Earth pip. Draw 2.,AddPip Water 1; AddPip Earth 1; Draw 2,"water, earth, pips",,draft,,Channel
+lyra.earthsong,Earthsong,Tidecaller,uncommon,1,attack,all,,Deal Earth damage equal to half your Guard to all enemies.,DealDamageAllFromGuard 0.5 Earth; AddPip Earth 1,"earth, aoe, guard",,draft,,Wave
+lyra.mountain_heart,Mountain Heart,Tidecaller,rare,2,power,self,,Guard no longer expires at the start of your turn. You lose half of it instead.,SetGuardDecay Half,"earth, guard",,draft,,Power
+lyra.maelstrom,Maelstrom,Tidecaller,rare,2,attack,all,,"Apply Soaked to all enemies, then deal 4 Water to all 3 times.",ApplyStatusAll Soaked 1; Repeat 3: DealDamageAll 4 Water; AddPip Water 1,"water, aoe, multi-hit",,draft,,Wave
+lyra.leviathans_tide,Leviathan's Tide,Tidecaller,legendary,3,attack,all,Exhaust,Deal 20 Water to all enemies. Gain Guard equal to half the damage dealt.,DealDamageAll 20 Water; GainGuardFromDamage 0.5; AddPip Water 1,"water, aoe, guard",,draft,,Wave
+lyra.spark,Spark,Stormcaller,common,1,attack,one,,Deal 6 Lightning. Apply Charged.,DealDamage 6 Lightning; ApplyStatus Charged 1; AddPip Lightning 1,lightning,,draft,,Strike
+lyra.chain_spark,Chain Spark,Stormcaller,common,0,attack,one,,"Deal 4 Lightning. If it causes a reaction, repeat on the next enemy.",DealDamage 4 Lightning; OnReaction: RepeatOnNext; AddPip Lightning 1,"lightning, chain",,draft,,Volley
+lyra.quickening_spark,Quickening Spark,Stormcaller,common,0,attack,one,,Deal 2 Lightning. Draw 1.,DealDamage 2 Lightning; Draw 1; AddPip Lightning 1,"lightning, draw",,draft,,Strike
+lyra.thunder_litany,Thunder Litany,Stormcaller,common,1,attack,all,,Deal 5 Lightning to all enemies.,DealDamageAll 5 Lightning; AddPip Lightning 1,"lightning, aoe",,draft,,Wave
+lyra.storm_hymn,Storm Hymn,Stormcaller,common,1,skill,self,,Gain 4 Guard. Gain 1 Lightning pip. Gain 1 energy next turn.,GainGuard 4; AddPip Lightning 1; GainEnergyNextTurn 1,"lightning, energy",,draft,,Channel
+lyra.crackle,Crackle,Stormcaller,common,1,attack,one,,Deal 5 Lightning twice.,Repeat 2: DealDamage 5 Lightning; AddPip Lightning 1,"lightning, multi-hit",,draft,,Volley
+lyra.lightning_ward,Lightning Ward,Stormcaller,common,1,skill,self,,"Gain 8 Guard. If you have a Lightning pip, gain 3 more.",GainGuard 8; IfPip Lightning 1: GainGuard 3; AddPip Lightning 1,"lightning, guard",,draft,,Ward
+lyra.swift_thunder,Swift Thunder,Stormcaller,common,1,attack,one,,Deal 7 Lightning. Deal 12 instead if you played 3 or more cards this turn.,DealDamageIfCardsPlayed 7 12 3 Lightning; AddPip Lightning 1,"lightning, tempo",,draft,,Strike
+lyra.stormsign,Stormsign,Stormcaller,common,1,skill,all,,Apply Charged to all enemies. Gain 4 Guard.,ApplyStatusAll Charged 1; GainGuard 4; AddPip Lightning 1,"lightning, setup",,draft,,Hex
+lyra.storm_surge,Storm Surge,Stormcaller,uncommon,2,attack,one,,Deal 18 Lightning. Costs 0 if you have 3 or more Lightning pips.,CostZeroIfPips Lightning 3; DealDamage 18 Lightning; AddPip Lightning 1,"lightning, finisher",,draft,,Finisher
+lyra.thunderclap,Thunderclap,Stormcaller,uncommon,1,attack,all,,Deal 5 Lightning to all enemies. Draw 1 for each reaction this causes.,DealDamageAll 5 Lightning; DrawPerReaction 1; AddPip Lightning 1,"lightning, aoe, draw",,draft,,Wave
+lyra.gathering_storm,Gathering Storm,Stormcaller,uncommon,1,power,self,,"Whenever you play a 0-cost card, deal 2 Lightning to a random enemy.",OnPlayCost0: DealDamageRandom 2 Lightning,"lightning, engine",,draft,,Power
+lyra.ball_lightning,Ball Lightning,Stormcaller,uncommon,1,attack,random,,Deal 2 Lightning to a random enemy 3 times. Each enemy hit is Charged.,Repeat 3: DealDamageRandom 2 Lightning + ApplyStatus Charged 1; AddPip Lightning 1,"lightning, multi-hit",,draft,,Volley
+lyra.winds_hurry,Wind's Hurry,Stormcaller,uncommon,0,skill,self,,Draw 2. Your next Lightning card this turn costs 1 less.,Draw 2; DiscountNext Lightning 1; AddPip Lightning 1,"lightning, draw",,draft,,Channel
+lyra.forked_bolt,Forked Bolt,Stormcaller,uncommon,1,attack,one,,Deal 8 Lightning to the target and 4 to every other enemy.,DealDamage 8 Lightning; DealDamageOthers 4 Lightning; AddPip Lightning 1,"lightning, chain",,draft,,Volley
+lyra.stormcallers_mantle,Stormcaller's Mantle,Stormcaller,rare,2,power,self,,Your Lightning pips no longer fade.,PreventFadePermanent Lightning,"lightning, pips",,draft,,Power
+lyra.skybreaker,Skybreaker,Stormcaller,rare,2,attack,one,,Deal 8 Lightning for each card you played this turn.,DealDamagePerCardsPlayed 8 Lightning; AddPip Lightning 1,"lightning, finisher",,draft,,Finisher
+lyra.tempest_crown,Tempest Crown,Stormcaller,legendary,3,power,self,,"Whenever you play a card, deal 3 Lightning to a random enemy.",OnPlayCard: DealDamageRandom 3 Lightning,"lightning, engine",,draft,,Power
+lyra.prism_burst,Prism Burst,bridge,starter,1,skill,one,,"Effect depends on your highest pip. Fire: deal 6 to all. Water: heal 6. Earth: gain 10 Guard. Lightning: deal 4, chain to every enemy. No pips: deal 6 to one enemy.",ByHighestPip: Fire=DealDamageAll 6 Fire | Water=Heal 6 | Earth=GainGuard 10 | Lightning=DealDamageChain 4 Lightning | None=DealDamage 6,"prism, all elements",1,draft,,Channel
+lyra.brimming_chalice,Brimming Chalice,bridge,uncommon,1,attack,one,,"Deal 3 damage per pip you hold, of any element.",DealDamagePerPip Any 3,"prism, pips",,draft,,Strike
+lyra.steam_cloud,Steam Cloud,bridge,uncommon,1,skill,all,,Apply 2 Burn and Soaked to all enemies (triggers Steam).,ApplyStatusAll Burn 2; ApplyStatusAll Soaked 1; AddPip Fire 1; AddPip Water 1,"fire, water, reaction",,draft,,Hex
+lyra.starfire_lance,Starfire Lance,bridge,rare,2,attack,one,,"Deal 7 Fire, then 7 Lightning (triggers Thunderfire).",DealDamage 7 Fire; DealDamage 7 Lightning; AddPip Fire 1; AddPip Lightning 1,"fire, lightning, reaction",,draft,,Strike
+lyra.thunderhead,Thunderhead,bridge,starter,1,skill,all,,"Apply Soaked to all enemies, then deal 3 Lightning to all (triggers Stormwater).",ApplyStatusAll Soaked 1; DealDamageAll 3 Lightning; AddPip Water 1; AddPip Lightning 1,"water, lightning, reaction",1,draft,,Wave
+lyra.rite_of_four,Rite of Four,bridge,legendary,2,skill,self,Exhaust,Gain 1 pip of each element. Your next card triggers every reaction it can.,AddPip Fire 1; AddPip Water 1; AddPip Earth 1; AddPip Lightning 1; NextCardAllReactions,"prism, reaction",,draft,,Hex
