@@ -355,9 +355,18 @@ namespace TTA.Game.Alpha
                 var rect = new Rect(c.x - r, c.y - r, r * 2, r * 2);
                 bool over = can && rect.Contains(Event.current.mousePosition);
                 var icon = AlphaArt.Get("map/node_" + n.Kind.ToString().ToLowerInvariant());
-                GUI.color = n.Visited ? new Color(1f, 0.85f, 0.4f) : can ? (over ? Color.white : KindColor(n.Kind)) : Dim(KindColor(n.Kind));
-                if (icon != null) GUI.DrawTexture(rect, icon, ScaleMode.ScaleToFit);
-                else GUI.DrawTexture(rect, AlphaArt.Circle);
+                if (icon != null)
+                {
+                    // Painted icons keep their own colours: dim the ones you can't reach, warm the ones you've walked.
+                    GUI.color = n.Visited ? new Color(1f, 0.9f, 0.6f) : can ? Color.white : new Color(0.6f, 0.6f, 0.65f, 0.85f);
+                    if (over) rect = new Rect(rect.x - 6, rect.y - 6, rect.width + 12, rect.height + 12);
+                    GUI.DrawTexture(rect, icon, ScaleMode.ScaleToFit);
+                }
+                else
+                {
+                    GUI.color = n.Visited ? new Color(1f, 0.85f, 0.4f) : can ? (over ? Color.white : KindColor(n.Kind)) : Dim(KindColor(n.Kind));
+                    GUI.DrawTexture(rect, AlphaArt.Circle);
+                }
                 GUI.color = Color.white;
                 if (icon == null) GUI.Label(rect, KindIcon(n.Kind), new GUIStyle(centered) { fontSize = n.Kind == NodeKind.Boss ? 34 : 20, fontStyle = FontStyle.Bold });
                 if (n.Kind == NodeKind.Boss)
