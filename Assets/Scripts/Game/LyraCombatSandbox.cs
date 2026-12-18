@@ -18,7 +18,7 @@ namespace TTA.Game
     {
         [Tooltip("Hero whose system to switch on: lyra, glitch, rook or theo")]
         public string Hero = "lyra";
-        public int PlayerHp = 70;
+        public int PlayerHp = 80;
         [Tooltip("Starting deck. The menu fills this from the starter column of the card sheet.")]
         public List<CardDefinition> Deck = new List<CardDefinition>();
         [Tooltip("Glitch only: her generated ultimates")]

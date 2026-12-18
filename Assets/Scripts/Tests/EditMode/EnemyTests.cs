@@ -45,7 +45,7 @@ namespace TTA.Tests
             Assert.AreEqual((20, 22), (witch.HpMin, witch.HpMax));
             Assert.IsTrue(witch.RandomStart);
             Assert.AreEqual(36, Def("ea.ashen_choir").HpMin);
-            Assert.AreEqual(200, Def("mh.chained_titan").HpMin);
+            Assert.AreEqual(240, Def("mh.chained_titan").HpMin);
 
             var titan = Def("ea.drowned_titan");
             var slam = titan.Intents.Single(i => i.Name == "Tidal Slam");
@@ -61,10 +61,10 @@ namespace TTA.Tests
             var s = Fight(act: 2);
             var e = s.Roster.Spawn(s, Def("ea.drowned_titan"));
             Assert.AreEqual(182, e.MaxHp);                  // 130 x 1.4
-            ForceNext(s, e, "Hit: Attack 7");               // 7 x 1.25 = 8.75 -> 8
+            ForceNext(s, e, "Hit: Attack 7");               // 7 x 0.9 = 6.3 -> 6 (Balance report 6)
             s.StartPlayerTurn(); s.Player.ClearBlock();
             s.EndPlayerTurn();
-            Assert.AreEqual(62, s.Player.Hp);
+            Assert.AreEqual(70 - 6, s.Player.Hp);
         }
 
         [Test]
@@ -77,7 +77,7 @@ namespace TTA.Tests
             ForceNext(s, e, "Snap: Attack 6x2");
             s.StartPlayerTurn(); s.Player.ClearBlock();
             s.EndPlayerTurn();
-            Assert.AreEqual(70 - 2 * 12, s.Player.Hp);      // (6 + 2) x 1.5 = 12 per hit
+            Assert.AreEqual(70 - 2 * 9, s.Player.Hp);       // act 1: 6 x 0.7 -> 4, + 2 Strength, x 1.5 Exposed = 9 per hit
             Assert.AreEqual(0, s.Player.GetStatus(CombatState.Exposed), "Exposed held from before ticks down");
         }
 
@@ -261,12 +261,11 @@ namespace TTA.Tests
             Assert.AreEqual(1, s.LivingEnemies.Count(e => s.Roster.NameOf(e) == "Ashen Acolyte"));
 
             s.Brains[p].Override(hymn);
-            StringAssert.Contains("Ashen Verse", hymn.Show(s, p));
-            s.StartPlayerTurn(); s.Player.ClearBlock();
-            int hp = s.Player.Hp;
+            Assert.AreEqual("Lead the Hymn: Guard 10", hymn.Show(s, p));
+            s.StartPlayerTurn();
             s.EndPlayerTurn();
             Assert.AreEqual(1, s.LivingEnemies.Count(e => s.Roster.NameOf(e) == "Ashen Acolyte"), "no second Acolyte");
-            Assert.Less(s.Player.Hp, hp - 15, "Ashen Verse 8x2 instead");
+            Assert.GreaterOrEqual(p.Block, 10, "else Guard 10 (Balance report 6); the Acolyte may add GuardAll");
         }
 
         [Test]
@@ -275,10 +274,10 @@ namespace TTA.Tests
             var s = Fight();
             var mother = s.Roster.Spawn(s, Def("ef.dreadnought_mother"));
             Assert.AreEqual(2, s.Roster.Minions.Count);
-            Assert.AreEqual(45, mother.GetStatus("Plating"));
+            Assert.AreEqual(20, mother.GetStatus("Plating"));
             s.StartPlayerTurn();
             TestKit.Play(s, TestKit.Card("test.big", 0, "DealDamage 60"), mother);
-            Assert.AreEqual(160 - 15, mother.Hp, "plating soaks 45 first");
+            Assert.AreEqual(100 - 40, mother.Hp, "plating soaks 20 first");
             mother.LoseHp(mother.Hp);
             Assert.IsTrue(s.Won);
         }
@@ -298,19 +297,19 @@ namespace TTA.Tests
         }
 
         [Test]
-        public void DreadnoughtPlatesBreakAt30And15AndRepairSwarmIsPlainGuard()
+        public void DreadnoughtPlatesBreakAt13And7AndRepairSwarmIsPlainGuard()
         {
             var s = Fight();
             var m = s.Roster.Spawn(s, Def("ef.dreadnought_mother"));
             Assert.AreEqual(3, EnemyRoster.PlatesLeft(m.GetStatus("Plating")));
             s.StartPlayerTurn();
-            TestKit.Play(s, TestKit.Card("test.hit", 0, "DealDamage 16"), m);
+            TestKit.Play(s, TestKit.Card("test.hit", 0, "DealDamage 8"), m);
             Assert.AreEqual(1, s.Events.Count(e => e.Detail == "Plate breaks"));
             Assert.AreEqual(2, EnemyRoster.PlatesLeft(m.GetStatus("Plating")));
             ForceNext(s, m, "Repair Swarm: Each Drone gives 5 Guard to the Mother");
             s.EndPlayerTurn();
             Assert.AreEqual(10, m.Block, "2 Drones x 5 Guard");
-            Assert.AreEqual(29, m.GetStatus("Plating"), "plating not restored");
+            Assert.AreEqual(12, m.GetStatus("Plating"), "plating not restored");
         }
 
         [Test]
@@ -321,7 +320,7 @@ namespace TTA.Tests
             s.StartPlayerTurn();
             var hit = TestKit.Card("test.hit", 0, "DealDamage 5");
             for (int i = 0; i < 3; i++) TestKit.Play(s, hit, w);
-            Assert.AreEqual(175 - 10, w.Hp);
+            Assert.AreEqual(150 - 10, w.Hp);
             Assert.AreEqual(5, w.Block);
         }
 

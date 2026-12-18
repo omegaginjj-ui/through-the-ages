@@ -36,7 +36,7 @@ namespace TTA.Game.Alpha
         public readonly List<string> Warnings = new List<string>();
         public readonly List<string> Log = new List<string>();     // what just happened (events, shop)
 
-        public int MaxHp = 70, Hp = 70, Gold = 99;
+        public int MaxHp = 80, Hp = 80, Gold = 99;   // Balance report 6
         public MapNode Current;
         public bool BossRevealed, BossBeaten, SkipNextReward;
         public int RemovalPrice = 75;

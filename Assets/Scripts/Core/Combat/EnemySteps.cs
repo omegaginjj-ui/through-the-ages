@@ -65,8 +65,14 @@ namespace TTA.Combat
         public string Else;
 
         bool Blocked(CombatState s) => OnlyIfFewerThan > 0 && s.LivingEnemies.Count(e => s.Roster.NameOf(e) == Name) >= OnlyIfFewerThan;
-        Intent Fallback(CombatState s, Combatant self) =>
-            Else != null && s.Brains.TryGetValue(self, out var b) ? b.Moves.FirstOrDefault(m => m.Name == Else && !m.Steps.Contains(this)) : null;
+        [NonSerialized] Intent elseSteps;
+        /// <summary>"else Ashen Verse" names another move; "else Guard 10" is steps of its own.</summary>
+        Intent Fallback(CombatState s, Combatant self)
+        {
+            if (string.IsNullOrEmpty(Else)) return null;
+            var named = s.Brains.TryGetValue(self, out var b) ? b.Moves.FirstOrDefault(m => m.Name == Else && !m.Steps.Contains(this)) : null;
+            return named ?? (elseSteps ??= TTA.Enemies.EnemyDefinition.ParseIntent("Else: " + Else, null));
+        }
 
         public override void Apply(CombatState s, Combatant self)
         {
@@ -80,7 +86,8 @@ namespace TTA.Combat
         }
         public override string Show(CombatState s, Combatant self)
         {
-            if (Blocked(s) && Fallback(s, self) is Intent alt) return alt.Show(s, self);
+            if (Blocked(s) && Fallback(s, self) is Intent alt)
+                return alt == elseSteps ? string.Join(" + ", alt.Steps.Select(x => x.Show(s, self)).Where(t => !string.IsNullOrEmpty(t))) : alt.Show(s, self);
             return Count > 1 ? $"Summon {Count} {Name}" : $"Summon {Name}";
         }
     }

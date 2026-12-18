@@ -8,7 +8,7 @@ namespace TTA.Combat
 {
     /// <summary>
     /// Builds sheet enemies into a fight (HP roll, act scaling, move lists) and runs their hand-coded passives.
-    /// Act scaling (How to use row 66): Act 2 x1.4 HP / x1.25 damage, Act 3 x1.8 / x1.5, rounded down.
+    /// Act scaling (How to use row 66): HP x1/1.4/1.8, damage x0.7/0.9/1.1 for acts 1/2/3 (Balance report 6), rounded down.
     /// </summary>
     public sealed class EnemyRoster
     {
@@ -32,7 +32,7 @@ namespace TTA.Combat
         private int spawned;
 
         public float HpMult => Act >= 3 ? 1.8f : Act == 2 ? 1.4f : 1f;
-        public float DamageMult => Act >= 3 ? 1.5f : Act == 2 ? 1.25f : 1f;
+        public float DamageMult => Act >= 3 ? 1.1f : Act == 2 ? 0.9f : 0.7f;
         public int ScaleDamage(int n) => (int)Math.Floor(n * DamageMult);
         public int ScaleHp(int n) => (int)Math.Floor(n * HpMult);
 
@@ -206,9 +206,14 @@ namespace TTA.Combat
                 }
                 case "ef.dreadnought_mother":                                                       // Armour Plates; starts with 2 Drones
                 {
-                    int plating = 45;
+                    // "20 plating ... shown as 3 plates (break at 13, 7 and 0)": one pool that never fades; Repair Swarm doesn't restore it.
+                    var pm = System.Text.RegularExpressions.Regex.Match(text, @"(\d+) plating");
+                    int plating = pm.Success ? int.Parse(pm.Groups[1].Value) : 20;
+                    var bm = System.Text.RegularExpressions.Regex.Match(text, @"break at ([\d ,and]+)");
+                    if (bm.Success) PlateBreaks = System.Text.RegularExpressions.Regex.Matches(bm.Groups[1].Value, @"\d+").Cast<System.Text.RegularExpressions.Match>().Select(x => int.Parse(x.Value)).ToArray();
+                    var mm = System.Text.RegularExpressions.Regex.Match(text, @"max (\d+)");
+                    if (mm.Success) MaxAlive["Drone"] = int.Parse(mm.Groups[1].Value);
                     e.AddStatus("Plating", plating);
-                    // One pool shown as 3 plates of 15 that break at 30, 15 and 0. Never fades; Repair Swarm doesn't restore it.
                     s.Modifiers.Damage.Add((src, dst, amount) =>
                     {
                         if (dst != e || src != s.Player) return amount;
@@ -219,13 +224,13 @@ namespace TTA.Combat
                         for (int k = before; k > after; k--) s.Log(new CombatEvent(CombatEventKind.Status, e.Id, e.Id, k - 1, "Plate breaks"));
                         return amount - absorbed;
                     });
-                    Summon(s, "Drone"); Summon(s, "Drone");
+                    Summon(s, "Drone"); Summon(s, "Drone");                           // "+ 2 Drones" at the start
                     break;
                 }
                 case "ef.admiral_kessick":                                                          // Command; starts with an Escort
                 {
                     Summon(s, "Escort");
-                    double cut = Percent(text, 30);
+                    double cut = Percent(text, 20);
                     s.Modifiers.Damage.Add((src, dst, amount) => dst == e && s.LivingEnemies.Any(x => NameOf(x) == "Escort") ? (int)Math.Floor(amount * (1 - cut)) : amount);
                     break;
                 }
@@ -235,9 +240,10 @@ namespace TTA.Combat
             }
         }
 
-        public const int PlateSize = 15;
-        /// <summary>Dreadnought plates still standing for a plating pool (45 = 3, 31 = 3, 30 = 2).</summary>
-        public static int PlatesLeft(int plating) => (plating + PlateSize - 1) / PlateSize;
+        /// <summary>Plating values where a plate breaks (sheet: "break at 13, 7 and 0").</summary>
+        public static int[] PlateBreaks = { 13, 7, 0 };
+        /// <summary>Dreadnought plates still standing for a plating pool (20 = 3, 14 = 3, 13 = 2, 7 = 1, 0 = 0).</summary>
+        public static int PlatesLeft(int plating) => PlateBreaks.Count(b => plating > b);
 
         /// <summary>First "N%" in the passive text as a fraction, so Balance can retune it on the sheet.</summary>
         static double Percent(string text, int fallback)
@@ -313,13 +319,13 @@ namespace TTA.Combat
             return voices.FirstOrDefault();
         }
 
-        static readonly Dictionary<string, int> MaxAlive = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase) { ["Drone"] = 4 };
+        static readonly Dictionary<string, int> MaxAlive = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase) { ["Drone"] = 3 };
 
         // Helpers the sheet names but doesn't list as rows.
         private static readonly Dictionary<string, (int hp, Func<List<Intent>> moves)> BuiltIn = new Dictionary<string, (int, Func<List<Intent>>)>(StringComparer.OrdinalIgnoreCase)
         {
             ["Drone"] = (12, () => new List<Intent> { EnemyDefinition.ParseIntent("Strafe: Attack 4", null) }),
-            ["Escort"] = (30, () => new List<Intent> { EnemyDefinition.ParseIntent("Escort Fire: Attack 8", null), EnemyDefinition.ParseIntent("Screen: Guard 6", null) }),
+            ["Escort"] = (20, () => new List<Intent> { EnemyDefinition.ParseIntent("Escort Fire: Attack 8", null), EnemyDefinition.ParseIntent("Screen: Guard 6", null) }),
             ["ICE Daemon"] = (20, () => new List<Intent> { EnemyDefinition.ParseIntent("Spike: Attack 6", null) }),
             ["Chain"] = (20, () => new List<Intent>()),
         };

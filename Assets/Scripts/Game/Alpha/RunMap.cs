@@ -28,7 +28,7 @@ namespace TTA.Game.Alpha
         public const int Floors = 15;
         public static readonly string[] LaneNames = { "Safe Road", "Main Road", "Hollow Road" };
         /// <summary>Fight / Event / Elite / Shop / Rest per lane (left, middle, right).</summary>
-        public static readonly int[][] LaneWeights = { new[] { 45, 20, 5, 15, 15 }, new[] { 50, 22, 10, 8, 10 }, new[] { 40, 28, 20, 5, 7 } };
+        public static readonly int[][] LaneWeights = { new[] { 45, 20, 5, 15, 15 }, new[] { 50, 22, 10, 8, 10 }, new[] { 40, 26, 20, 8, 6 } };
         static readonly NodeKind[] WeightKinds = { NodeKind.Fight, NodeKind.Event, NodeKind.Elite, NodeKind.Shop, NodeKind.Rest };
 
         public readonly List<List<MapNode>> Rows = new List<List<MapNode>>();
