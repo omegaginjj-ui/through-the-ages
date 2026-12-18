@@ -8,5 +8,9 @@
     "overrideReferences": true,
     "precompiledReferences": ["nunit.framework.dll"],
     "autoReferenced": false,
-    "defineConstraints": ["UNITY_INCLUDE_TESTS"]
+    "defineConstraints": ["UNITY_INCLUDE_TESTS", "TTA_HAS_NUNIT"],
+    "versionDefines": [
+        { "name": "com.unity.ext.nunit", "expression": "", "define": "TTA_HAS_NUNIT" }
+    ],
+    "noEngineReferences": false
 }

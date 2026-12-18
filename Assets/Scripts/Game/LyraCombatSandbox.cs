@@ -61,6 +61,8 @@ namespace TTA.Game
         {
             encounter = name;
             int uid = 1;
+            foreach (var d in Deck.Concat(Ultimates).Where(d => d != null && !string.IsNullOrEmpty(d.EffectsSource)))
+                d.Effects = Effects.EffectParser.Parse(d.EffectsSource).Steps;      // fresh from the sheet text
             var cards = Deck.Where(d => d != null).Select(d => new CardInstance(uid++, d)).ToList();
             selected = null; log.Clear(); seen = 0;
             if (UseSheet)

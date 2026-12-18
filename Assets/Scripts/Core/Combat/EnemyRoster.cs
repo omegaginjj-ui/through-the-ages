@@ -40,7 +40,9 @@ namespace TTA.Combat
 
         public void AddToLibrary(IEnumerable<EnemyDefinition> defs)
         {
-            foreach (var d in defs.Where(d => d != null)) { Library[d.Id] = d; Library[d.DisplayName] = d; }
+            // Re-parse from the sheet text: Unity's serializer can't keep a null Phase2Move, and this keeps
+            // fights in step with the parser even if the assets were imported by an older version.
+            foreach (var d in defs.Where(d => d != null)) { d.ParseFromText(); Library[d.Id] = d; Library[d.DisplayName] = d; }
         }
 
         /// <summary>Adds the enemy (or, for multi-part bosses, all its parts) to the fight.</summary>
@@ -50,7 +52,7 @@ namespace TTA.Combat
             int hp = def.HpMax > def.HpMin ? s.CombatRng.Range(def.HpMin, def.HpMax + 1) : def.HpMin;
             var e = Add(s, def.DisplayName, ScaleHp(Math.Max(1, hp)), minion);
             DefOf[e] = def;
-            var brain = new EnemyBrain(def.Intents, def.Loop) { RandomStart = def.RandomStart, Phase2Move = def.Phase2Move, Phase2Adds = def.Phase2Adds.ToList() };
+            var brain = new EnemyBrain(def.Intents, def.Loop) { RandomStart = def.RandomStart, Phase2Move = def.Phase2Move != null && def.Phase2Move.UsesSteps ? def.Phase2Move : null, Phase2Adds = def.Phase2Adds.ToList() };
             s.SetBrain(e, brain);
             if (brain.Phase2Move != null || brain.Phase2Adds.Count > 0)
                 // Phase 2 starts the moment it drops to half: its shown intent changes to the phase move right away.
