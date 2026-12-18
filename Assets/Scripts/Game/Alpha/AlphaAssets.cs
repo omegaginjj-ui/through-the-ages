@@ -67,11 +67,12 @@ namespace TTA.Game.Alpha
     /// </summary>
     public sealed class AlphaAudio
     {
-        readonly AudioSource sfx;
+        readonly AudioSource sfx, riser;                          // riser: scheduled one-shot that leads into a synced switch
         readonly AudioSource[] decks = new AudioSource[2];       // two music players so tracks can crossfade
         int live;                                                 // index of the deck that is (or will be) audible
         AudioSource music => decks[live];
         readonly Dictionary<string, float> bpm = new Dictionary<string, float>();
+        readonly Dictionary<string, float> length = new Dictionary<string, float>();
         double liveStartDsp, switchAt = -1;
         float liveVolume, oldVolume;
         const float Crossfade = 0.5f;
@@ -84,6 +85,7 @@ namespace TTA.Game.Alpha
         public AlphaAudio(GameObject host)
         {
             sfx = host.AddComponent<AudioSource>();
+            riser = host.AddComponent<AudioSource>();
             for (int i = 0; i < 2; i++) { decks[i] = host.AddComponent<AudioSource>(); decks[i].loop = true; }
             var manifest = Resources.Load<TextAsset>("Alpha/Audio/manifest");
             if (manifest != null) ReadManifest(manifest.text);
@@ -102,6 +104,8 @@ namespace TTA.Game.Alpha
                 if (i.Success) impact[key] = float.Parse(i.Groups[1].Value, CultureInfo.InvariantCulture);
                 var b = Regex.Match(body, "\"bpm\"\\s*:\\s*([0-9.]+)");
                 if (b.Success) bpm[key] = float.Parse(b.Groups[1].Value, CultureInfo.InvariantCulture);
+                var len = Regex.Match(body, "\"length\"\\s*:\\s*([0-9.]+)");
+                if (len.Success) length[key] = float.Parse(len.Groups[1].Value, CultureInfo.InvariantCulture);
             }
         }
 
@@ -149,6 +153,17 @@ namespace TTA.Game.Alpha
                     double bar = 4 * 60.0 / lo;                    // the slower track's bar (map: 2.857 s) is on both grids
                     double since = now - liveStartDsp;
                     at = liveStartDsp + System.Math.Ceiling((since + 0.1) / bar) * bar;
+                    // Map -> battle: Riko's riser fills the last map bar and ends on the downbeat (waits one more bar if needed).
+                    const string RiserKey = "sfx/music_riser_map_to_battle";
+                    var rc = playingMusic.Contains("map") && key.Contains("battle") ? Clip(RiserKey) : null;
+                    if (rc != null)
+                    {
+                        double rl = length.TryGetValue(RiserKey, out var l) ? l : rc.length;
+                        while (at - rl < now + 0.05) at += bar;
+                        riser.clip = rc;
+                        riser.volume = (volume.TryGetValue(RiserKey, out var rv) ? rv : 0.7f) * MasterSfx;
+                        riser.PlayScheduled(at - rl);
+                    }
                 }
             }
             playingMusic = key;
@@ -174,6 +189,6 @@ namespace TTA.Game.Alpha
             if (t >= 1f) { decks[1 - live].Stop(); switchAt = -1; }
         }
 
-        public void StopMusic() { playingMusic = null; switchAt = -1; foreach (var d in decks) d.Stop(); }
+        public void StopMusic() { playingMusic = null; switchAt = -1; riser.Stop(); foreach (var d in decks) d.Stop(); }
     }
 }

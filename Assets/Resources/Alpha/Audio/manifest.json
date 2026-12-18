@@ -388,6 +388,11 @@
   "sfx/defeat.ogg": {
    "volume": 0.8,
    "length": 4.5
+  },
+  "sfx/music_riser_map_to_battle.ogg": {
+   "volume": 0.7,
+   "length": 2.8571,
+   "note": "one map bar (84 BPM); start it one map bar before the switch so the fight starts as it ends"
   }
  },
  "music": {
