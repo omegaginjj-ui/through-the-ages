@@ -221,6 +221,7 @@ namespace TTA.Game.Alpha
             if (StatusCards.IsUnplayable(card) || card.CurrentCost(S) > S.Energy) { sound.Sfx("ui_play_fail"); Banner(StatusCards.IsUnplayable(card) ? "Can't be played" : "Not enough energy"); return; }
             var def = card.Definition;
             lastCardElement = AlphaRun.ElementOf(def);
+            heroAnim = def.Type == CardType.Attack ? "attack" : "cast"; heroAnimAt = Time.time;
             lastCardVerb = string.IsNullOrEmpty(def.SoundVerb) ? "strike" : def.SoundVerb.ToLowerInvariant();
             int pipsBefore = S.Pips.Pips.Count;
             if (!S.PlayCard(card, target)) { sound.Sfx("ui_play_fail"); return; }
@@ -440,7 +441,13 @@ namespace TTA.Game.Alpha
                 bool hit = flash.TryGetValue(e.Id, out var ft) && Time.time - ft < 0.12f;
                 GUI.color = hit ? new Color(1, 0.5f, 0.5f, alpha) : new Color(1, 1, 1, alpha);
                 var tex = def != null ? AlphaArt.Enemy(def.Id) : null;
-                if (tex != null) GUI.DrawTexture(r, tex, ScaleMode.ScaleToFit);
+                var idle = def != null ? AlphaArt.Strip(def.Id, "idle") : null;
+                float la = lunge.TryGetValue(e.Id, out var lt0) ? lt0 : -99f;
+                var atk = def != null ? AlphaArt.Strip(def.Id, "attack") : null;
+                if (atk != null && Time.time - la < AlphaArt.Duration(atk, "attack"))
+                    AlphaArt.DrawStrip(enemyRects[e.Id], atk, Time.time - la, AlphaArt.Fps("attack"), loop: false, flip: true);
+                else if (idle != null) AlphaArt.DrawStrip(r, idle, Time.time + i * 0.37f, AlphaArt.Fps("idle"), flip: true);
+                else if (tex != null) GUI.DrawTexture(r, tex, ScaleMode.ScaleToFit);
                 else DrawEnemyPlaceholder(r, S.Roster.NameOf(e), boss, elite);
                 GUI.color = Color.white;
                 if (e.IsDead) continue;
@@ -610,10 +617,18 @@ namespace TTA.Game.Alpha
             GUI.color = Color.white;
         }
 
+        string heroAnim; float heroAnimAt;                        // one-shot battle sprite (attack/cast) after a card
+
         void DrawLyra(Rect r)
         {
             var lyra = AlphaArt.Get("lyra_battle");
-            if (lyra != null) GUI.DrawTexture(r, lyra, ScaleMode.ScaleToFit);
+            var idle = AlphaArt.Strip("lyra", "idle");
+            var oneShot = screen == Screen.Fight && heroAnim != null ? AlphaArt.Strip("lyra", heroAnim) : null;
+            if (oneShot != null && Time.time - heroAnimAt < AlphaArt.Duration(oneShot, heroAnim))
+                AlphaArt.DrawStrip(r, oneShot, Time.time - heroAnimAt, AlphaArt.Fps(heroAnim), loop: false);
+            else if (idle != null && screen == Screen.Fight) AlphaArt.DrawStrip(r, idle, Time.time, AlphaArt.Fps("idle"));
+            else if (AlphaArt.Portrait("lyra") is Texture2D bust && screen != Screen.Fight) AlphaArt.DrawStrip(r, bust, 0, 1);   // whole-number scale keeps pixels square
+            else if (lyra != null) GUI.DrawTexture(r, lyra, ScaleMode.ScaleToFit);
             else { Fill(r, new Color(0.2f, 0.25f, 0.45f, 0.8f)); GUI.Label(r, "Lyra", big); }
             if (S != null && screen == Screen.Fight && flash.TryGetValue(S.Player.Id, out var t) && Time.time - t < 0.15f)
             { GUI.color = new Color(1, 0.2f, 0.2f, 0.3f); GUI.DrawTexture(r, AlphaArt.White); GUI.color = Color.white; }

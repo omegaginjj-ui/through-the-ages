@@ -18,9 +18,40 @@ namespace TTA.Game.Alpha
         {
             if (cache.TryGetValue(path, out var t)) return t;
             t = Resources.Load<Texture2D>("Alpha/Art/" + path);
+            if (t != null && IsPixel(path)) { t.filterMode = FilterMode.Point; t.wrapMode = TextureWrapMode.Clamp; }
             cache[path] = t;
             return t;
         }
+
+        /// <summary>Pixel art (person's style switch 2026-12-19): sprites/ and portraits/ are point-filtered, never smoothed.</summary>
+        public static bool IsPixel(string path) => path.StartsWith("sprites/") || path.StartsWith("portraits/") || path.StartsWith("pixel/");
+
+        /// <summary>Kaede's battle sprite strip: sprites/&lt;id&gt;_&lt;anim&gt;.png, square frames laid out left to right.</summary>
+        public static Texture2D Strip(string id, string anim) => Get("sprites/" + Short(id) + "_" + anim);
+        public static Texture2D Portrait(string id) => Get("portraits/" + Short(id));
+
+        /// <summary>Default playback speed per animation (frames per second).</summary>
+        public static float Fps(string anim) => anim == "idle" ? 6f : anim == "walk" ? 8f : 12f;
+
+        /// <summary>
+        /// Draws one frame of a strip at a whole-number scale, feet on the bottom of the box and centred, so pixels stay square.
+        /// time is seconds since the animation started; loop=false holds the last frame. flip mirrors it (enemies face left).
+        /// </summary>
+        public static void DrawStrip(Rect box, Texture2D strip, float time, float fps, bool loop = true, bool flip = false)
+        {
+            int frameSize = Mathf.Max(1, strip.height);
+            int frames = Mathf.Max(1, strip.width / frameSize);
+            int f = (int)(time * fps);
+            f = loop ? f % frames : System.Math.Min(f, frames - 1);
+            int scale = Mathf.Max(1, (int)Mathf.Min(box.width / frameSize, box.height / frameSize));
+            float size = frameSize * scale;
+            var r = new Rect(Mathf.Round(box.center.x - size / 2), Mathf.Round(box.yMax - size), size, size);
+            float u = 1f / frames;
+            GUI.DrawTextureWithTexCoords(r, strip, flip ? new Rect((f + 1) * u, 0, -u, 1) : new Rect(f * u, 0, u, 1));
+        }
+
+        /// <summary>How long a one-shot strip (attack, cast) runs.</summary>
+        public static float Duration(Texture2D strip, string anim) => strip == null ? 0f : Mathf.Max(1, strip.width / Mathf.Max(1, strip.height)) / Fps(anim);
 
         public static Texture2D Card(string cardId) => Get("cards/" + Short(cardId));
         public static Texture2D Enemy(string enemyId) => Get("enemies/" + enemyId);
