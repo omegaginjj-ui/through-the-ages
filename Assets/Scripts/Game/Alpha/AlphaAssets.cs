@@ -31,19 +31,25 @@ namespace TTA.Game.Alpha
         public static Texture2D Portrait(string id) => Get("portraits/" + Short(id));
 
         /// <summary>Default playback speed per animation (frames per second).</summary>
+        /// <summary>Character height inside sprite frames, by tier (Kaede: heroes and normals 64, elites 96, bosses 128).</summary>
+        public static int CharSize(string tier) => tier == "boss" ? 128 : tier == "elite" ? 96 : 64;
+
         public static float Fps(string anim) => anim == "idle" ? 6f : anim == "walk" ? 8f : 12f;
 
         /// <summary>
         /// Draws one frame of a strip at a whole-number scale, feet on the bottom of the box and centred, so pixels stay square.
         /// time is seconds since the animation started; loop=false holds the last frame. flip mirrors it (enemies face left).
         /// </summary>
-        public static void DrawStrip(Rect box, Texture2D strip, float time, float fps, bool loop = true, bool flip = false)
+        /// charSize is the character's height inside the frame (PixelLab pads frames, e.g. a 64 px Lyra in 88 px frames): the scale fits the
+        /// character, not the padded frame, to the box. 0 = use the frame size.
+        public static void DrawStrip(Rect box, Texture2D strip, float time, float fps, bool loop = true, bool flip = false, int charSize = 0)
         {
             int frameSize = Mathf.Max(1, strip.height);
             int frames = Mathf.Max(1, strip.width / frameSize);
             int f = (int)(time * fps);
             f = loop ? f % frames : System.Math.Min(f, frames - 1);
-            int scale = Mathf.Max(1, (int)Mathf.Min(box.width / frameSize, box.height / frameSize));
+            int fit = charSize > 0 ? System.Math.Min(charSize, frameSize) : frameSize;
+            int scale = Mathf.Max(1, (int)Mathf.Min(box.width / fit, box.height / fit));
             float size = frameSize * scale;
             var r = new Rect(Mathf.Round(box.center.x - size / 2), Mathf.Round(box.yMax - size), size, size);
             float u = 1f / frames;

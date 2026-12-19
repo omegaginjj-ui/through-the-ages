@@ -445,8 +445,8 @@ namespace TTA.Game.Alpha
                 float la = lunge.TryGetValue(e.Id, out var lt0) ? lt0 : -99f;
                 var atk = def != null ? AlphaArt.Strip(def.Id, "attack") : null;
                 if (atk != null && Time.time - la < AlphaArt.Duration(atk, "attack"))
-                    AlphaArt.DrawStrip(enemyRects[e.Id], atk, Time.time - la, AlphaArt.Fps("attack"), loop: false, flip: true);
-                else if (idle != null) AlphaArt.DrawStrip(r, idle, Time.time + i * 0.37f, AlphaArt.Fps("idle"), flip: true);
+                    AlphaArt.DrawStrip(enemyRects[e.Id], atk, Time.time - la, AlphaArt.Fps("attack"), loop: false, flip: true, charSize: AlphaArt.CharSize(def.Tier));
+                else if (idle != null) AlphaArt.DrawStrip(r, idle, Time.time + i * 0.37f, AlphaArt.Fps("idle"), flip: true, charSize: AlphaArt.CharSize(def.Tier));
                 else if (tex != null) GUI.DrawTexture(r, tex, ScaleMode.ScaleToFit);
                 else DrawEnemyPlaceholder(r, S.Roster.NameOf(e), boss, elite);
                 GUI.color = Color.white;
@@ -625,8 +625,8 @@ namespace TTA.Game.Alpha
             var idle = AlphaArt.Strip("lyra", "idle");
             var oneShot = screen == Screen.Fight && heroAnim != null ? AlphaArt.Strip("lyra", heroAnim) : null;
             if (oneShot != null && Time.time - heroAnimAt < AlphaArt.Duration(oneShot, heroAnim))
-                AlphaArt.DrawStrip(r, oneShot, Time.time - heroAnimAt, AlphaArt.Fps(heroAnim), loop: false);
-            else if (idle != null && screen == Screen.Fight) AlphaArt.DrawStrip(r, idle, Time.time, AlphaArt.Fps("idle"));
+                AlphaArt.DrawStrip(r, oneShot, Time.time - heroAnimAt, AlphaArt.Fps(heroAnim), loop: false, charSize: 64);
+            else if (idle != null && screen == Screen.Fight) AlphaArt.DrawStrip(r, idle, Time.time, AlphaArt.Fps("idle"), charSize: 64);
             else if (AlphaArt.Portrait("lyra") is Texture2D bust && screen != Screen.Fight) AlphaArt.DrawStrip(r, bust, 0, 1);   // whole-number scale keeps pixels square
             else if (lyra != null) GUI.DrawTexture(r, lyra, ScaleMode.ScaleToFit);
             else { Fill(r, new Color(0.2f, 0.25f, 0.45f, 0.8f)); GUI.Label(r, "Lyra", big); }
